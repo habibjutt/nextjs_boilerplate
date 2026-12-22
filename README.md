@@ -84,12 +84,14 @@
 
 | Feature | Description |
 |---------|-------------|
-| **Stripe Integration** | Full Stripe Checkout & Customer Portal |
-| **Subscription Plans** | Starter, Professional, and Enterprise tiers |
-| **Webhook Handling** | Idempotent webhook processing with event deduplication |
-| **Billing Portal** | Self-service plan management for customers |
-| **Payment Receipts** | Automatic HTML email receipts after payment |
-| **Subscription Sync** | CLI tools to sync and verify subscription states |
+| **Stripe Integration** | Stripe Checkout, USD only, card required |
+| **Plans from the admin panel** | Name, monthly and yearly price, trial days and features per plan. Stripe products and prices are created for you |
+| **Feature gating** | `can(userId, "feature")` and `limitFor(userId, "feature")`. Features live in `lib/entitlements/catalog.ts`, each plan sets its values (and different values during the trial) in the admin panel |
+| **Free trial** | Per plan, once per customer, with a reminder email before it ends |
+| **Change plan** | Upgrade (prorated charge), downgrade (credit), monthly to yearly, cancel and resume |
+| **Webhook Handling** | Signed, durable event store, safe to retry and replay |
+| **Emails** | Trial started and ending, receipts (first charge and every renewal), payment failed, plan changed, cancellation |
+| **Admin dashboard** | Real numbers: customers per plan, paid, on trial, trials expired, past due, MRR, revenue |
 
 ### 🛠 Admin Dashboard
 
@@ -406,14 +408,24 @@ npx prisma studio
 # → Navigate to the User table → Set isAdmin to true
 ```
 
+### Testing billing locally
+
+1. Put your Stripe **test** keys in `.env` and run `docker compose up -d db mail` and `npm run dev`.
+2. Forward webhooks: `stripe listen --forward-to localhost:3000/api/webhooks/stripe --events checkout.session.completed,customer.subscription.created,customer.subscription.updated,customer.subscription.deleted,customer.subscription.trial_will_end,invoice.payment_succeeded,invoice.payment_failed`. Copy the `whsec_...` it prints into `STRIPE_WEBHOOK_SECRET` and restart the dev server.
+3. Sign in as admin, open **Plans** and create two plans (for example Pro with a trial and a higher Max).
+4. `npm run test:billing` runs the whole life of a subscription in about 6 minutes, with Stripe test clocks standing in for time: trial, first charge, renewal, upgrade, downgrade, cancel, resume, failed renewal, declined card and webhook replays. It checks the database and the emails in Mailpit (`http://localhost:8025`) and cleans up after itself. If the Stripe account is shared with another project, run `npm run setup:stripe-portal` and set `STRIPE_PORTAL_CONFIGURATION_ID` so the default portal is not touched.
+5. In the browser, test cards: `4242 4242 4242 4242` pays, `4000 0000 0000 0002` is declined, `4000 0025 0000 3155` asks for 3D Secure.
+
 ### Available CLI Scripts
 
 | Script | Description |
 |--------|-------------|
 | `npm run setup:admin` | Create an admin user |
-| `npm run seed:plans` | Seed Stripe subscription plans |
-| `npm run check:subscriptions` | Verify subscription states |
-| `npm run sync:subscriptions` | Sync subscriptions with Stripe |
+| `npm run setup:plan-permissions` | Give Super Admin the permissions for the Plans screens |
+| `npm run setup:stripe-portal` | Create the Stripe billing portal configuration (card and invoices only) |
+| `npm run sync:subscriptions` | Re-sync every subscription from Stripe |
+| `npm test` | Unit tests (needs the database and Stripe test keys) |
+| `npm run test:billing` | End to end billing proof on Stripe test clocks (see below) |
 | `npm run setup:blog-permissions` | Set up blog-related permissions |
 | `npm run studio` | Open Prisma Studio (database GUI) |
 

@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Check } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { createCheckoutSession } from "@/actions/payments/create-checkout-session";
 import type { PublicPlan } from "@/actions/payments/get-plans";
 import { toast } from "sonner";
@@ -82,7 +83,14 @@ export const PricingCards = ({ plans, isLoggedIn, trialEligible, currentPlanId }
         </div>
       )}
 
-      <div className="grid gap-8 md:grid-cols-3">
+      <div
+        className={cn(
+          "mx-auto grid gap-8",
+          shown.length === 1 && "max-w-sm",
+          shown.length === 2 && "max-w-3xl md:grid-cols-2",
+          shown.length >= 3 && "md:grid-cols-3",
+        )}
+      >
         {shown.map((plan) => {
           const price = plan.prices.find((x) => x.interval === interval)!;
           const isCurrent = currentPlanId === plan.id;

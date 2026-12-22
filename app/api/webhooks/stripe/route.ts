@@ -74,15 +74,22 @@ async function handleEvent(event: Stripe.Event) {
     case "customer.subscription.trial_will_end":
       return handleSubscriptionEvent(event);
     case "invoice.payment_succeeded":
-      return handleInvoicePaid(event.data.object as Stripe.Invoice);
+      return handleInvoicePaid(await freshInvoice(event));
     case "invoice.payment_failed":
-      return handleInvoiceFailed(event.data.object as Stripe.Invoice);
+      return handleInvoiceFailed(await freshInvoice(event));
     default:
       auditLogger.logWebhook(AuditEventType.WEBHOOK_PROCESSING_ERROR, "warning", `Unhandled event type: ${event.type}`, {
         webhookEventId: event.id,
         stripeEventType: event.type,
       });
   }
+}
+
+// The event payload uses the endpoint's API version, which can be newer than ours (newer versions moved
+// invoice.subscription). Re-reading the invoice gives the shape this code is written for, and the current state.
+async function freshInvoice(event: Stripe.Event): Promise<Stripe.Invoice> {
+  const id = (event.data.object as { id: string }).id;
+  return stripe.invoices.retrieve(id);
 }
 
 // ---------- emails (a failure is logged and never fails the webhook) ----------

@@ -39,7 +39,12 @@ export async function syncSubscription(sub: Stripe.Subscription, opts: { userId?
     ? await prisma.user.findUnique({ where: { id: metaUserId }, select: { id: true, trialUsedAt: true } })
     : await prisma.user.findUnique({ where: { stripeCustomerId: customerId }, select: { id: true, trialUsedAt: true } });
   if (!user) {
-    if (metaUserId) throw new Error(`User ${metaUserId} not found for subscription ${sub.id}`);
+    // The user is gone (account deleted: its subscription is cancelled first, so Stripe's events arrive after the row is deleted).
+    // Throwing would make Stripe retry an event that can never succeed.
+    auditLogger.logPayment(AuditEventType.SUBSCRIPTION_UPDATED, "warning", "Ignored a subscription whose user no longer exists", {
+      resourceId: sub.id,
+      metadata: { userId: metaUserId ?? null },
+    });
     return { ignored: true };
   }
 

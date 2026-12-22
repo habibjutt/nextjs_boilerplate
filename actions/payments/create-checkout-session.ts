@@ -50,6 +50,7 @@ export const createCheckoutSession = async (planPriceId: string): Promise<{ url?
       {
         customer: customerId,
         mode: "subscription",
+        adaptive_pricing: { enabled: false }, // USD only: no local currency conversion at Checkout
         payment_method_types: ["card"],
         payment_method_collection: "always", // a card is required even for a free trial
         line_items: [{ price: planPrice.stripePriceId, quantity: 1 }],

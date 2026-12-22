@@ -69,7 +69,7 @@
 | Feature | Description |
 |---------|-------------|
 | **Email & Password** | Secure signup/login with email verification |
-| **OAuth** | One-click Google & GitHub social login |
+| **OAuth** | One-click Google sign-in (switch on by setting the keys; GitHub is planned) |
 | **Two-Factor Auth (2FA)** | TOTP-based 2FA with QR code setup |
 | **Account deletion & data export** | Self-service delete (password + emailed link, cancels Stripe, erases email-keyed data) and JSON export at `/api/user/export` |
 | **OTP Verification** | Email-based one-time password verification |
@@ -160,54 +160,47 @@
 
 ## 🚀 Quick Start
 
-### Prerequisites
+### Option A: Docker (easiest, only Docker needed)
 
-- **Node.js** 18+ ([download](https://nodejs.org))
-- **PostgreSQL** database ([Neon](https://neon.tech), [Supabase](https://supabase.com), or local)
-- **Stripe** account ([sign up](https://stripe.com)) — for payments
+```bash
+git clone https://github.com/habibjutt/nextjs_boilerplate.git
+cd nextjs_boilerplate
+cp .env.example .env
+```
 
-### 1. Clone & install
+Edit `.env`: set `POSTGRES_PASSWORD` (and the same password inside `DATABASE_URL`), generate `BETTER_AUTH_SECRET` with `openssl rand -base64 32`, and set `ADMIN_EMAIL` / `ADMIN_PASSWORD`. Then:
+
+```bash
+docker compose up -d --build
+```
+
+Open **[http://localhost:3000](http://localhost:3000)**. On start the app container applies all migrations and creates your Super Admin from `ADMIN_*`. Emails (verification codes, resets) are caught by a bundled inbox at **[http://localhost:8025](http://localhost:8025)**; nothing reaches real mailboxes.
+
+**Develop inside Docker with hot reload** (edit files on your machine, the browser updates, same as running locally):
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build   # or: npm run docker:dev
+```
+
+This runs the dev server in the container with your source bind-mounted, plus the same migrations + admin bootstrap. Saving a file updates the open browser tab after a few seconds (it uses webpack with file polling, because Turbopack cannot see changes through Windows/macOS bind mounts; plain `npm run dev` on your machine still uses Turbopack). After changing `package.json` dependencies, re-run with `--build`.
+
+### Option B: Node on your machine
+
+**Prerequisites:** Node.js 20.9+ ([download](https://nodejs.org)) and a PostgreSQL database ([Neon](https://neon.tech), [Supabase](https://supabase.com), or `docker compose up -d db mail` for a local one). A Stripe account is optional: billing switches on only when `STRIPE_SECRET_KEY` is set.
 
 ```bash
 git clone https://github.com/habibjutt/nextjs_boilerplate.git
 cd nextjs_boilerplate
 npm install
-```
-
-### 2. Configure environment
-
-```bash
-cp .env.example .env
-```
-
-Edit `.env` with your credentials — see [Environment Variables](#-environment-variables) for the full list.
-
-### 3. Set up the database
-
-```bash
-npx prisma generate
-npx prisma db push
-```
-
-### 4. Create your admin user
-
-```bash
-npm run setup:admin
-```
-
-### 5. Seed pricing plans
-
-```bash
-npm run seed:plans
-```
-
-### 6. Start developing
-
-```bash
+cp .env.example .env     # set DATABASE_URL, BETTER_AUTH_SECRET (openssl rand -base64 32), email settings
+npx prisma migrate deploy   # applies the committed migrations (do NOT use `prisma db push`)
+npm run setup:admin         # interactive: creates your Super Admin
 npm run dev
 ```
 
-Open **[http://localhost:3000](http://localhost:3000)** — your SaaS is running! 🎉
+Open **[http://localhost:3000](http://localhost:3000)**. If you use Stripe, replace the placeholder Stripe IDs in `scripts/seed-plans.ts` with your real price/product IDs, then run `npm run seed:plans`.
+
+> **Changing the schema later:** edit `prisma/schema.prisma`, run `npx prisma migrate dev --name what_changed`, and commit the new folder under `prisma/migrations`.
 
 <br />
 
@@ -271,8 +264,6 @@ cp .env.example .env
 | **OAuth (optional)** | | |
 | `GOOGLE_CLIENT_ID` | ❌ | Google OAuth client ID. Redirect URI to register: `<APP_URL>/api/auth/callback/google` |
 | `GOOGLE_CLIENT_SECRET` | ❌ | Google OAuth client secret |
-| `GITHUB_CLIENT_ID` | ❌ | GitHub OAuth client ID |
-| `GITHUB_CLIENT_SECRET` | ❌ | GitHub OAuth client secret |
 | **Analytics (optional)** | | |
 | `NEXT_PUBLIC_POSTHOG_KEY` | ❌ | PostHog project API key |
 | `NEXT_PUBLIC_GA_MEASUREMENT_ID` | ❌ | Google Analytics 4 measurement ID |
@@ -379,15 +370,10 @@ The fastest way to deploy:
 
 ### 🐳 Docker
 
-The whole stack (app + Postgres) runs in containers named after `PROJECT_NAME`
-(`<name>-app`, `<name>-db`, volume `<name>-pgdata`), so a colleague only needs Docker:
+Step-by-step (including hot-reload development) is in [Quick Start, Option A](#-quick-start). Useful commands:
 
 ```bash
-cp .env.example .env      # the ONE env file (also used by `npm run dev`); set POSTGRES_PASSWORD, BETTER_AUTH_SECRET, ADMIN_*
 docker compose up -d --build     # or: npm run docker:up
-# -> http://localhost:3000   (migrations + first admin are applied on container start)
-
-docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build   # hot-reload dev (npm run docker:dev)
 docker compose logs -f app       # npm run docker:logs
 docker compose down              # stop (data kept)   |   docker compose down -v  # stop AND delete the database
 ```

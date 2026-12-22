@@ -60,3 +60,10 @@ test("textToHtml html option: a variable becomes ready made HTML, other values s
   const out = textToHtml("Mail {{mail}} and {{n}}", { mail: "x@y.z", n: "<i>" }, { html: { mail: '<a href="mailto:x@y.z">x@y.z</a>' } });
   assert.equal(out, '<p>Mail <a href="mailto:x@y.z">x@y.z</a> and &lt;i&gt;</p>');
 });
+
+test("a variable whose value is missing renders as empty instead of throwing", () => {
+  const vars = { a: undefined } as unknown as Record<string, string>;
+  assert.equal(textToHtml("x {{a}} y", vars), "<p>x  y</p>");
+  assert.equal(lineToHtml("x {{a}} y", vars), "x  y");
+  assert.equal(lineToPlain("x {{a}} y", vars), "x  y");
+});

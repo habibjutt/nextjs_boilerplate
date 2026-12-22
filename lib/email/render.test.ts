@@ -133,3 +133,16 @@ test("contact_form shows the visitor's message escaped", () => {
   assert.ok(out.html.includes("&lt;img src=x onerror=1&gt; hi"));
   assert.ok(!out.html.includes("<img src=x"));
 });
+
+test("an email with a missing data field still renders (a login or security email must never be lost)", () => {
+  const warn = console.warn;
+  console.warn = () => {};
+  try {
+    const a = renderEmail("email_change_notification", { recipientEmail: "a@b.c" });
+    assert.ok(a.html.includes("We received a request"));
+    const b = renderEmail("payment_receipt", { recipientEmail: "a@b.c", amount: 5 });
+    assert.ok(b.html.includes("5.00 EUR"));
+  } finally {
+    console.warn = warn;
+  }
+});

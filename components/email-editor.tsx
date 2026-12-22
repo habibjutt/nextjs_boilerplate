@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { previewEmailAction, resetEmailAction, saveEmailAction, sendTestEmailAction } from "@/actions/emails/email-actions";
 import type { EmailDetail } from "@/lib/email/admin";
+import { savePayload } from "@/lib/email/save-payload";
 
 type Preview = { subject: string; html: string };
 
@@ -64,7 +65,7 @@ export function EmailEditor({ email }: { email: EmailDetail }) {
 
   const save = () =>
     start(async () => {
-      const res = await saveEmailAction(email.key, { ...(email.required ? {} : { enabled }), overrides: values });
+      const res = await saveEmailAction(email.key, savePayload(email, enabled, values));
       if ("error" in res) {
         setErrors(res.errors ?? {});
         toast.error(res.error);

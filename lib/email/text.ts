@@ -13,7 +13,7 @@ export function expand(text: string, vars: Vars): string {
   return text.replace(VAR, (_m, key: string) => vars[key] ?? "");
 }
 
-const escapedVars = (vars: Vars): Vars => Object.fromEntries(Object.entries(vars).map(([k, v]) => [k, escapeHtml(v)]));
+const escapedVars = (vars: Vars): Vars => Object.fromEntries(Object.entries(vars).map(([k, v]) => [k, escapeHtml(v ?? "")]));
 
 type HtmlOptions = {
   /** No <p> wrappers (for text inside a styled box): paragraphs are joined by a double <br>. */

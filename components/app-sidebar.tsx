@@ -5,6 +5,7 @@ import {
   IconDashboard,
   IconUsers,
   IconShield,
+  IconCreditCard,
   IconSettings,
   IconArticle,
   IconListDetails,
@@ -30,6 +31,7 @@ const iconMap: Record<string, Icon> = {
   users: IconUsers,
   blogs: IconArticle,
   accessControl: IconShield,
+  plans: IconCreditCard,
   settings: IconSettings,
   logs: IconListDetails,
 }
@@ -90,6 +92,21 @@ const navMainData: Array<{
       {
         title: "Permissions",
         url: "/permissions",
+      },
+    ],
+  },
+  {
+    title: "Plans",
+    url: "/plans",
+    iconKey: "plans",
+    items: [
+      {
+        title: "All Plans",
+        url: "/plans",
+      },
+      {
+        title: "Create Plan",
+        url: "/plans/new",
       },
     ],
   },

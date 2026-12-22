@@ -26,7 +26,8 @@ export default async function PaymentSuccessPage({
 
   // Fallback in case the webhook hasn't created the subscription yet.
   // Errors are ignored on purpose: the webhook (or the billing page) is the source of truth.
-  await verifyCheckoutSession(sessionId);
+  const verified = await verifyCheckoutSession(sessionId);
+  const trialing = "trialing" in verified && verified.trialing;
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background p-4">
@@ -35,9 +36,11 @@ export default async function PaymentSuccessPage({
           <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-green-100">
             <CheckCircle className="h-10 w-10 text-green-600" />
           </div>
-          <CardTitle className="text-2xl">Payment Successful!</CardTitle>
+          <CardTitle className="text-2xl">{trialing ? "Your free trial has started!" : "Payment Successful!"}</CardTitle>
           <CardDescription>
-            Thank you for your purchase. Your subscription is now active.
+            {trialing
+              ? "Your card is saved and will not be charged until the trial ends."
+              : "Thank you for your purchase. Your subscription is now active."}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">

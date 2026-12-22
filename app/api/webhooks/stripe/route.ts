@@ -1,17 +1,21 @@
 import { headers } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
+import Stripe from "stripe";
 import { stripe, stripeConfig, isStripeEnabled } from "@/lib/payments/stripe/config";
 import { prisma } from "@/lib/prisma";
-import Stripe from "stripe";
 import { getClientIdentifier } from "@/lib/security/rate-limiter";
 import { auditLogger, AuditEventType } from "@/lib/security/audit-logger";
-import { createEventGuard } from "@/lib/security/webhook-event-store";
 import { EmailService } from "@/lib/email-service";
+import { claimEvent, completeEvent, failEvent } from "@/lib/payments/stripe/events";
+import { retrieveAndSync, type SyncResult } from "@/lib/payments/stripe/sync";
+import { formatDate, formatPrice } from "@/lib/payments/stripe/utils";
+
+type Synced = Extract<SyncResult, { ignored: false }>;
 
 export async function POST(request: NextRequest) {
   const requestHeaders = await headers();
   const clientIp = getClientIdentifier(requestHeaders);
-  
+
   // Disabled or misconfigured: refuse rather than verify against a missing secret.
   // (No rate limiting here: signature verification is the control, and Stripe bursts from few IPs.)
   const webhookSecret = stripeConfig.webhookSecret;
@@ -21,652 +25,240 @@ export async function POST(request: NextRequest) {
 
   const body = await request.text();
   const signature = requestHeaders.get("stripe-signature");
-
   if (!signature) {
-    auditLogger.logSecurity(
-      AuditEventType.WEBHOOK_SIGNATURE_INVALID,
-      "Missing webhook signature",
-      { ipAddress: clientIp }
-    );
-    
-    return NextResponse.json(
-      { error: "Signature required" },
-      { status: 400 }
-    );
+    auditLogger.logSecurity(AuditEventType.WEBHOOK_SIGNATURE_INVALID, "Missing webhook signature", { ipAddress: clientIp });
+    return NextResponse.json({ error: "Signature required" }, { status: 400 });
   }
 
   let event: Stripe.Event;
-
   try {
-    event = stripe.webhooks.constructEvent(
-      body,
-      signature,
-      webhookSecret
-    );
-    
-    auditLogger.logWebhook(
-      AuditEventType.WEBHOOK_SIGNATURE_VALID,
-      "success",
-      "Webhook signature verified",
-      {
-        ipAddress: clientIp,
-        webhookEventId: event.id,
-        stripeEventType: event.type,
-      }
-    );
+    // constructEvent also rejects signatures older than 5 minutes, which stops replays of captured requests
+    event = stripe.webhooks.constructEvent(body, signature, webhookSecret);
   } catch (error) {
-    auditLogger.logWebhook(
-      AuditEventType.WEBHOOK_SIGNATURE_INVALID,
-      "failure",
-      "Webhook signature verification failed",
-      {
-        ipAddress: clientIp,
-        error: error instanceof Error ? error : new Error(String(error)),
-      }
-    );
-    
-    return NextResponse.json(
-      { error: "Invalid signature" },
-      { status: 400 }
-    );
+    auditLogger.logWebhook(AuditEventType.WEBHOOK_SIGNATURE_INVALID, "failure", "Webhook signature verification failed", {
+      ipAddress: clientIp,
+      error: error instanceof Error ? error : new Error(String(error)),
+    });
+    return NextResponse.json({ error: "Invalid signature" }, { status: 400 });
   }
 
-  // Check for replay attacks and duplicate processing
-  const eventGuard = createEventGuard(event.id, event.type, event.created);
-  if (!eventGuard.shouldProcess) {
-    auditLogger.logWebhook(
-      AuditEventType.WEBHOOK_PROCESSING_ERROR,
-      "warning",
-      `Event skipped: ${eventGuard.reason}`,
-      {
-        webhookEventId: event.id,
-        stripeEventType: event.type,
-        metadata: { reason: eventGuard.reason },
-      }
-    );
-    
-    return NextResponse.json({ received: true, processed: false, reason: eventGuard.reason });
+  // Durable dedupe: a processed event id is acknowledged without doing the work again.
+  // A previously failed event is claimed again, so Stripe's retry is processed.
+  if (!(await claimEvent(event.id, event.type))) {
+    return NextResponse.json({ received: true, processed: false, reason: "duplicate" });
   }
 
   try {
-    switch (event.type) {
-      case "checkout.session.completed":
-        await handleCheckoutSessionCompleted(event.data.object as Stripe.Checkout.Session);
-        break;
-
-      case "customer.subscription.updated":
-        await handleSubscriptionUpdated(event.data.object as Stripe.Subscription);
-        break;
-
-      case "customer.subscription.deleted":
-        await handleSubscriptionDeleted(event.data.object as Stripe.Subscription);
-        break;
-
-      case "invoice.payment_succeeded":
-        await handleInvoicePaymentSucceeded(event.data.object as Stripe.Invoice);
-        break;
-
-      case "invoice.payment_failed":
-        await handleInvoicePaymentFailed(event.data.object as Stripe.Invoice);
-        break;
-
-      default:
-        auditLogger.logWebhook(
-          AuditEventType.WEBHOOK_PROCESSING_ERROR,
-          "warning",
-          `Unhandled event type: ${event.type}`,
-          {
-            webhookEventId: event.id,
-            stripeEventType: event.type,
-          }
-        );
-    }
-
-    eventGuard.markProcessed();
-
-    return NextResponse.json(
-      { received: true },
-      {
-        headers: {
-          "X-Content-Type-Options": "nosniff",
-          "X-Frame-Options": "DENY",
-        },
-      }
-    );
+    await handleEvent(event);
+    await completeEvent(event.id);
+    return NextResponse.json({ received: true });
   } catch (error) {
-    auditLogger.logWebhook(
-      AuditEventType.WEBHOOK_PROCESSING_ERROR,
-      "failure",
-      "Error processing webhook",
-      {
-        webhookEventId: event.id,
-        stripeEventType: event.type,
-        error: error instanceof Error ? error : new Error(String(error)),
-      }
-    );
-    
-    return NextResponse.json(
-      { error: "Processing failed" },
-      { status: 500 }
-    );
+    const err = error instanceof Error ? error : new Error(String(error));
+    await failEvent(event.id, err.message);
+    auditLogger.logWebhook(AuditEventType.WEBHOOK_PROCESSING_ERROR, "failure", "Error processing webhook", {
+      webhookEventId: event.id,
+      stripeEventType: event.type,
+      error: err,
+    });
+    return NextResponse.json({ error: "Processing failed" }, { status: 500 });
   }
 }
 
-async function handleCheckoutSessionCompleted(session: Stripe.Checkout.Session) {
-  const subscriptionId = session.subscription as string;
-  const customerId = session.customer as string;
+async function handleEvent(event: Stripe.Event) {
+  switch (event.type) {
+    case "checkout.session.completed":
+      return handleCheckoutCompleted(event.data.object as Stripe.Checkout.Session);
+    case "customer.subscription.created":
+    case "customer.subscription.updated":
+    case "customer.subscription.deleted":
+    case "customer.subscription.trial_will_end":
+      return handleSubscriptionEvent(event);
+    case "invoice.payment_succeeded":
+      return handleInvoicePaid(await freshInvoice(event));
+    case "invoice.payment_failed":
+      return handleInvoiceFailed(await freshInvoice(event));
+    default:
+      auditLogger.logWebhook(AuditEventType.WEBHOOK_PROCESSING_ERROR, "warning", `Unhandled event type: ${event.type}`, {
+        webhookEventId: event.id,
+        stripeEventType: event.type,
+      });
+  }
+}
+
+// The event payload uses the endpoint's API version, which can be newer than ours (newer versions moved
+// invoice.subscription). Re-reading the invoice gives the shape this code is written for, and the current state.
+async function freshInvoice(event: Stripe.Event): Promise<Stripe.Invoice> {
+  const id = (event.data.object as { id: string }).id;
+  return stripe.invoices.retrieve(id);
+}
+
+// ---------- emails (a failure is logged and never fails the webhook) ----------
+
+async function sendEmail(userId: string, type: Parameters<EmailService["sendEmail"]>[0]["type"], extra: Record<string, unknown>) {
+  try {
+    const user = await prisma.user.findUnique({ where: { id: userId }, select: { email: true, name: true } });
+    if (!user) return;
+    await new EmailService().sendEmail({
+      type,
+      recipients: [user.email],
+      data: { recipientEmail: user.email, recipientName: user.name || user.email.split("@")[0], ...extra },
+    });
+  } catch (e) {
+    console.error(`[Stripe] Failed to send ${type} email:`, e);
+  }
+}
+
+const planEmailData = (s: Synced) => ({
+  planName: s.plan.name,
+  priceText: formatPrice(s.planPrice.amount, s.planPrice.interval),
+  currentPeriodEnd: formatDate(s.subscription.currentPeriodEnd),
+  trialEnd: s.subscription.trialEnd ? formatDate(s.subscription.trialEnd) : undefined,
+});
+
+// ---------- handlers ----------
+
+async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
+  if (session.mode !== "subscription" || !session.subscription) return;
   const userId = session.metadata?.userId;
-  const planId = session.metadata?.planId;
+  const planPriceId = session.metadata?.planPriceId;
+  const subscriptionId = typeof session.subscription === "string" ? session.subscription : session.subscription.id;
+  const customerId = typeof session.customer === "string" ? session.customer : session.customer?.id;
+
+  if (!userId || !planPriceId) {
+    auditLogger.logPayment(AuditEventType.CHECKOUT_SESSION_FAILED, "failure", "Missing metadata in checkout session", {
+      resourceId: session.id,
+      metadata: { hasUserId: !!userId, hasPlanPriceId: !!planPriceId },
+    });
+    return;
+  }
+
+  // Defense in depth: what was paid must match the price in our database
+  const planPrice = await prisma.planPrice.findUnique({ where: { id: planPriceId } });
+  const fail = (message: string, metadata: Record<string, unknown>) => {
+    auditLogger.logPayment(AuditEventType.PAYMENT_VALIDATION_FAILED, "failure", message, { userId, resourceId: session.id, metadata });
+    throw new Error(message);
+  };
+  if (!planPrice) return fail("Price not found for checkout session", { planPriceId });
+  if (session.currency !== planPrice.currency) return fail("Currency mismatch in checkout session", { expected: planPrice.currency, received: session.currency });
+
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { stripeCustomerId: true } });
+  if (!user) return fail("User not found for checkout session", {});
+  if (user.stripeCustomerId && customerId !== user.stripeCustomerId) {
+    return fail("Customer ID mismatch in checkout session", { expected: user.stripeCustomerId, received: customerId });
+  }
+
+  const synced = await retrieveAndSync(subscriptionId, { userId });
+  if (synced.ignored) return;
+  if (synced.planPrice.id !== planPriceId) return fail("Subscription price differs from the checkout price", { planPriceId, actual: synced.planPrice.id });
+
+  // A trial charges nothing today. Otherwise the amount must match the price (less any discount).
+  if (synced.subscription.status !== "trialing") {
+    const expected = planPrice.amount - (session.total_details?.amount_discount ?? 0);
+    if (session.amount_total !== expected) return fail("Amount mismatch in checkout session", { expected, received: session.amount_total });
+  }
+
+  if (!user.stripeCustomerId && customerId) {
+    await prisma.user.update({ where: { id: userId }, data: { stripeCustomerId: customerId } });
+  }
+  auditLogger.logPayment(AuditEventType.CHECKOUT_SESSION_COMPLETED, "success", "Checkout completed", {
+    userId,
+    resourceId: session.id,
+    metadata: { subscriptionId, status: synced.subscription.status },
+  });
+}
+
+async function handleSubscriptionEvent(event: Stripe.Event) {
+  const stripeSub = event.data.object as Stripe.Subscription;
+  const prev = (event.data.previous_attributes ?? {}) as Partial<Stripe.Subscription>;
+  const synced = await retrieveAndSync(stripeSub.id);
+  if (synced.ignored) return;
+  const { subscription: row } = synced;
+  const data = planEmailData(synced);
 
   auditLogger.logPayment(
-    AuditEventType.CHECKOUT_SESSION_COMPLETED,
+    event.type === "customer.subscription.deleted" ? AuditEventType.SUBSCRIPTION_DELETED : AuditEventType.SUBSCRIPTION_UPDATED,
     "success",
-    "Processing checkout session completed",
-    {
-      userId,
-      resourceId: session.id,
-      metadata: { subscriptionId, customerId, planId },
-    }
+    `Subscription ${event.type.replace("customer.subscription.", "")}`,
+    { userId: synced.userId, resourceId: row.id, metadata: { status: row.status, plan: synced.plan.slug, cancelAtPeriodEnd: row.cancelAtPeriodEnd } },
   );
 
-  if (!userId || !planId) {
-    auditLogger.logPayment(
-      AuditEventType.CHECKOUT_SESSION_FAILED,
-      "failure",
-      "Missing metadata in checkout session",
-      {
-        resourceId: session.id,
-        metadata: { hasUserId: !!userId, hasPlanId: !!planId },
-      }
-    );
-    return;
+  // Which email? Decided from the event itself (previous_attributes), so it does not depend on who synced the row first.
+  const wasPending = prev.status === "incomplete";
+  const created = event.type === "customer.subscription.created";
+
+  if (event.type === "customer.subscription.trial_will_end") {
+    return sendEmail(synced.userId, "trial_ending", data);
   }
-
-  if (!subscriptionId) {
-    auditLogger.logPayment(
-      AuditEventType.CHECKOUT_SESSION_FAILED,
-      "failure",
-      "No subscription ID in checkout session",
-      {
-        userId,
-        resourceId: session.id,
-      }
-    );
-    return;
+  if (event.type === "customer.subscription.deleted") {
+    return sendEmail(synced.userId, "subscription_cancelled", { planName: synced.plan.name });
   }
-
-  try {
-    // --- Server-side payment validation (defense-in-depth) ---
-
-    // 1. Look up the plan to get expected amounts
-    const plan = await prisma.plan.findUnique({
-      where: { id: planId },
-    });
-
-    if (!plan) {
-      auditLogger.logPayment(
-        AuditEventType.PAYMENT_VALIDATION_FAILED,
-        "failure",
-        "Plan not found for checkout session",
-        {
-          userId,
-          resourceId: session.id,
-          metadata: { planId },
-        }
-      );
-      throw new Error(`Plan not found: ${planId}`);
-    }
-
-    // 2. Validate payment amount matches expected plan price
-    if (session.amount_total !== plan.amount) {
-      auditLogger.logPayment(
-        AuditEventType.PAYMENT_VALIDATION_FAILED,
-        "failure",
-        "Amount mismatch in checkout session",
-        {
-          userId,
-          resourceId: session.id,
-          metadata: {
-            expected: plan.amount,
-            received: session.amount_total,
-            sessionId: session.id,
-          },
-        }
-      );
-      throw new Error(
-        `Amount mismatch: expected ${plan.amount}, got ${session.amount_total}`
-      );
-    }
-
-    // 3. Validate currency matches expected plan currency
-    if (session.currency !== plan.currency) {
-      auditLogger.logPayment(
-        AuditEventType.PAYMENT_VALIDATION_FAILED,
-        "failure",
-        "Currency mismatch in checkout session",
-        {
-          userId,
-          resourceId: session.id,
-          metadata: {
-            expected: plan.currency,
-            received: session.currency,
-          },
-        }
-      );
-      throw new Error(
-        `Currency mismatch: expected ${plan.currency}, got ${session.currency}`
-      );
-    }
-
-    // 4. Fetch user early — needed for customer validation and email notification
-    const user = await prisma.user.findUnique({
-      where: { id: userId },
-      select: { stripeCustomerId: true, email: true, name: true },
-    });
-
-    // 5. Validate the Stripe customer ID belongs to this user
-    if (user?.stripeCustomerId && session.customer !== user.stripeCustomerId) {
-      auditLogger.logPayment(
-        AuditEventType.PAYMENT_VALIDATION_FAILED,
-        "failure",
-        "Customer ID mismatch in checkout session",
-        {
-          userId,
-          resourceId: session.id,
-          metadata: {
-            expected: user.stripeCustomerId,
-            received: session.customer,
-          },
-        }
-      );
-      throw new Error(
-        `Customer mismatch: expected ${user.stripeCustomerId}, got ${session.customer}`
-      );
-    }
-
-    // 6. Retrieve subscription and validate interval
-    const subscription = await stripe.subscriptions.retrieve(subscriptionId);
-
-    const subscriptionInterval =
-      subscription.items.data[0]?.price?.recurring?.interval;
-    if (!subscriptionInterval || subscriptionInterval !== plan.interval) {
-      auditLogger.logPayment(
-        AuditEventType.PAYMENT_VALIDATION_FAILED,
-        "failure",
-        "Subscription interval mismatch in checkout session",
-        {
-          userId,
-          resourceId: session.id,
-          metadata: {
-            expected: plan.interval,
-            received: subscriptionInterval ?? null,
-          },
-        }
-      );
-      throw new Error(
-        `Interval mismatch: expected ${plan.interval}, got ${subscriptionInterval}`
-      );
-    }
-
-    // --- All validations passed — proceed with database writes ---
-
-    const dbSubscription = await prisma.subscription.upsert({
-      where: { stripeSubscriptionId: subscriptionId },
-      update: {
-        status: subscription.status,
-        currentPeriodStart: new Date(subscription.current_period_start * 1000),
-        currentPeriodEnd: new Date(subscription.current_period_end * 1000),
-        cancelAtPeriodEnd: subscription.cancel_at_period_end,
-      },
-      create: {
-        userId,
-        planId,
-        stripeSubscriptionId: subscriptionId,
-        stripeCustomerId: customerId,
-        status: subscription.status,
-        currentPeriodStart: new Date(subscription.current_period_start * 1000),
-        currentPeriodEnd: new Date(subscription.current_period_end * 1000),
-        cancelAtPeriodEnd: subscription.cancel_at_period_end,
-      },
-    });
-
-    auditLogger.logPayment(
-      AuditEventType.SUBSCRIPTION_CREATED,
-      "success",
-      "Subscription created successfully",
-      {
-        userId,
-        resourceId: dbSubscription.id,
-        metadata: {
-          stripeSubscriptionId: subscriptionId,
-          planId,
-          status: subscription.status,
-        },
-      }
-    );
-
-    // Send subscription confirmation email (reuse user fetched above)
-    try {
-      if (user) {
-        const emailService = new EmailService();
-        await emailService.sendEmail({
-          recipients: [user.email],
-          type: 'subscription_created',
-          data: {
-            recipientEmail: user.email,
-            recipientName: user.name || user.email.split('@')[0],
-            planName: planId,
-            currentPeriodEnd: new Date(subscription.current_period_end * 1000).toLocaleDateString(),
-          },
-        });
-      }
-    } catch (emailError) {
-      console.error('Failed to send subscription confirmation email:', emailError);
-    }
-
-    if (session.payment_intent) {
-      // upsert: the invoice.payment_succeeded event and the success page write the same payment
-      await prisma.payment.upsert({
-        where: { stripePaymentId: session.payment_intent as string },
-        update: {},
-        create: {
-          userId,
-          stripePaymentId: session.payment_intent as string,
-          // Non-null: amount_total and currency were validated equal to plan values above
-          amount: session.amount_total!,
-          currency: session.currency!,
-          status: "succeeded",
-          description: `Subscription payment for plan ${planId}`,
-        },
-      });
-
-      auditLogger.logPayment(
-        AuditEventType.PAYMENT_SUCCEEDED,
-        "success",
-        "Payment record created",
-        {
-          userId,
-          resourceId: session.payment_intent as string,
-          metadata: {
-            amount: session.amount_total,
-            currency: session.currency,
-          },
-        }
-      );
-    }
-  } catch (error) {
-    auditLogger.logPayment(
-      AuditEventType.CHECKOUT_SESSION_FAILED,
-      "failure",
-      "Error in handleCheckoutSessionCompleted",
-      {
-        userId,
-        resourceId: session.id,
-        error: error instanceof Error ? error : new Error(String(error)),
-      }
-    );
-    throw error;
+  if (row.status === "trialing" && (created || wasPending)) {
+    return sendEmail(synced.userId, "trial_started", { ...data, trialDays: synced.plan.trialDays || undefined });
+  }
+  if (row.status === "active" && (created || wasPending || prev.status === "trialing")) {
+    return sendEmail(synced.userId, "subscription_created", data);
+  }
+  if (prev.cancel_at_period_end === false && row.cancelAtPeriodEnd) {
+    return sendEmail(synced.userId, "cancellation_scheduled", { ...data, endDate: formatDate(row.trialEnd && row.status === "trialing" ? row.trialEnd : row.currentPeriodEnd) });
+  }
+  const prevPriceId = (prev.items as Stripe.ApiList<Stripe.SubscriptionItem> | undefined)?.data?.[0]?.price?.id;
+  if (prevPriceId && prevPriceId !== stripeSub.items.data[0]?.price.id) {
+    const old = await prisma.planPrice.findUnique({ where: { stripePriceId: prevPriceId }, include: { plan: true } });
+    return sendEmail(synced.userId, "plan_changed", { ...data, previousPlanName: old?.plan.name });
   }
 }
 
-async function handleSubscriptionUpdated(subscription: Stripe.Subscription) {
-  try {
-    await prisma.subscription.updateMany({
-      where: { stripeSubscriptionId: subscription.id },
-      data: {
-        status: subscription.status,
-        currentPeriodStart: new Date(subscription.current_period_start * 1000),
-        currentPeriodEnd: new Date(subscription.current_period_end * 1000),
-        cancelAtPeriodEnd: subscription.cancel_at_period_end,
-      },
-    });
+async function handleInvoicePaid(invoice: Stripe.Invoice) {
+  const subscriptionId = typeof invoice.subscription === "string" ? invoice.subscription : invoice.subscription?.id;
+  if (!subscriptionId) return;
+  const synced = await retrieveAndSync(subscriptionId);
+  if (synced.ignored) return;
 
-    auditLogger.logPayment(
-      AuditEventType.SUBSCRIPTION_UPDATED,
-      "success",
-      "Subscription updated",
-      {
-        resourceId: subscription.id,
-        metadata: {
-          status: subscription.status,
-          cancelAtPeriodEnd: subscription.cancel_at_period_end,
-        },
-      }
-    );
-  } catch (error) {
-    auditLogger.logPayment(
-      AuditEventType.SUBSCRIPTION_UPDATED,
-      "failure",
-      "Failed to update subscription",
-      {
-        resourceId: subscription.id,
-        error: error instanceof Error ? error : new Error(String(error)),
-      }
-    );
-    throw error;
-  }
+  // $0 invoices (trial start, credit covering the whole amount) have no payment to record and no receipt
+  const paymentIntent = typeof invoice.payment_intent === "string" ? invoice.payment_intent : invoice.payment_intent?.id;
+  if (!paymentIntent || invoice.amount_paid <= 0) return;
+
+  await prisma.payment.upsert({
+    where: { stripePaymentId: paymentIntent },
+    update: {},
+    create: {
+      userId: synced.userId,
+      stripePaymentId: paymentIntent,
+      amount: invoice.amount_paid,
+      currency: invoice.currency,
+      status: "succeeded",
+      description: `${synced.plan.name} (${synced.planPrice.interval === "year" ? "yearly" : "monthly"})`,
+    },
+  });
+  auditLogger.logPayment(AuditEventType.PAYMENT_SUCCEEDED, "success", "Invoice payment recorded", {
+    userId: synced.userId,
+    resourceId: paymentIntent,
+    metadata: { amount: invoice.amount_paid, currency: invoice.currency, invoiceId: invoice.id },
+  });
+  await sendEmail(synced.userId, "payment_receipt", {
+    invoiceId: invoice.number ?? invoice.id,
+    amount: invoice.amount_paid / 100,
+    currency: invoice.currency.toUpperCase(),
+    paymentDate: formatDate(new Date()),
+    description: `${synced.plan.name} (${synced.planPrice.interval === "year" ? "yearly" : "monthly"})`,
+  });
 }
 
-async function handleSubscriptionDeleted(subscription: Stripe.Subscription) {
-  try {
-    // Fetch before update so we can notify the user
-    const dbSubscription = await prisma.subscription.findFirst({
-      where: { stripeSubscriptionId: subscription.id },
-    });
+async function handleInvoiceFailed(invoice: Stripe.Invoice) {
+  const subscriptionId = typeof invoice.subscription === "string" ? invoice.subscription : invoice.subscription?.id;
+  if (!subscriptionId) return;
+  const synced = await retrieveAndSync(subscriptionId); // Stripe marks it past_due; we mirror that
+  if (synced.ignored) return;
 
-    await prisma.subscription.updateMany({
-      where: { stripeSubscriptionId: subscription.id },
-      data: {
-        status: "canceled",
-      },
-    });
-
-    auditLogger.logPayment(
-      AuditEventType.SUBSCRIPTION_DELETED,
-      "success",
-      "Subscription deleted",
-      {
-        resourceId: subscription.id,
-      }
-    );
-
-    // Send cancellation email
-    if (dbSubscription) {
-      try {
-        const user = await prisma.user.findUnique({
-          where: { id: dbSubscription.userId },
-          select: { email: true, name: true },
-        });
-        if (user) {
-          const emailService = new EmailService();
-          await emailService.sendEmail({
-            recipients: [user.email],
-            type: 'subscription_cancelled',
-            data: {
-              recipientEmail: user.email,
-              recipientName: user.name || user.email.split('@')[0],
-            },
-          });
-        }
-      } catch (emailError) {
-        console.error('Failed to send subscription cancellation email:', emailError);
-      }
-    }
-  } catch (error) {
-    auditLogger.logPayment(
-      AuditEventType.SUBSCRIPTION_DELETED,
-      "failure",
-      "Failed to delete subscription",
-      {
-        resourceId: subscription.id,
-        error: error instanceof Error ? error : new Error(String(error)),
-      }
-    );
-    throw error;
-  }
-}
-
-async function handleInvoicePaymentSucceeded(invoice: Stripe.Invoice) {
-  try {
-    const subscription = await prisma.subscription.findFirst({
-      where: { stripeSubscriptionId: invoice.subscription as string },
-    });
-
-    if (!subscription) {
-      auditLogger.logPayment(
-        AuditEventType.PAYMENT_SUCCEEDED,
-        "warning",
-        "Subscription not found for invoice payment",
-        {
-          resourceId: invoice.id,
-          metadata: { subscriptionId: invoice.subscription },
-        }
-      );
-      return;
-    }
-
-    // $0 invoices (trials, 100% coupons) have no payment_intent: nothing to record
-    if (!invoice.payment_intent) return;
-
-    await prisma.payment.upsert({
-      where: { stripePaymentId: invoice.payment_intent as string },
-      update: {},
-      create: {
-        userId: subscription.userId,
-        stripePaymentId: invoice.payment_intent as string,
-        amount: invoice.amount_paid,
-        currency: invoice.currency,
-        status: "succeeded",
-        description: `Invoice payment for subscription ${subscription.id}`,
-      },
-    });
-
-    auditLogger.logPayment(
-      AuditEventType.PAYMENT_SUCCEEDED,
-      "success",
-      "Invoice payment recorded",
-      {
-        userId: subscription.userId,
-        resourceId: invoice.payment_intent as string,
-        metadata: {
-          amount: invoice.amount_paid,
-          currency: invoice.currency,
-          invoiceId: invoice.id,
-        },
-      }
-    );
-
-    // Send payment receipt email
-    try {
-      const user = await prisma.user.findUnique({
-        where: { id: subscription.userId },
-        select: { email: true, name: true },
-      });
-      if (user) {
-        const emailService = new EmailService();
-        await emailService.sendEmail({
-          recipients: [user.email],
-          type: 'payment_receipt',
-          data: {
-            recipientEmail: user.email,
-            recipientName: user.name || user.email.split('@')[0],
-            invoiceId: invoice.payment_intent as string,
-            amount: invoice.amount_paid / 100,
-            currency: invoice.currency.toUpperCase(),
-            paymentDate: new Date().toLocaleDateString(),
-            description: `Invoice payment for subscription ${subscription.id}`,
-          },
-        });
-      }
-    } catch (emailError) {
-      console.error('Failed to send payment receipt email:', emailError);
-    }
-  } catch (error) {
-    auditLogger.logPayment(
-      AuditEventType.PAYMENT_FAILED,
-      "failure",
-      "Failed to record invoice payment",
-      {
-        resourceId: invoice.id,
-        error: error instanceof Error ? error : new Error(String(error)),
-      }
-    );
-    throw error;
-  }
-}
-
-async function handleInvoicePaymentFailed(invoice: Stripe.Invoice) {
-  try {
-    const subscription = await prisma.subscription.findFirst({
-      where: { stripeSubscriptionId: invoice.subscription as string },
-    });
-
-    if (!subscription) {
-      auditLogger.logPayment(
-        AuditEventType.PAYMENT_FAILED,
-        "warning",
-        "Subscription not found for failed invoice",
-        {
-          resourceId: invoice.id,
-          metadata: { subscriptionId: invoice.subscription },
-        }
-      );
-      return;
-    }
-
-    await prisma.subscription.update({
-      where: { id: subscription.id },
-      data: { status: "past_due" },
-    });
-
-    // Dunning: tell the customer so they can fix their card (Stripe retries on its own schedule)
-    const [owner, plan] = await Promise.all([
-      prisma.user.findUnique({ where: { id: subscription.userId }, select: { email: true, name: true } }),
-      prisma.plan.findUnique({ where: { id: subscription.planId }, select: { name: true } }),
-    ]);
-    if (owner) {
-      await new EmailService()
-        .sendEmail({
-          type: "payment_failed",
-          recipients: [owner.email],
-          data: {
-            recipientEmail: owner.email,
-            recipientName: owner.name,
-            planName: plan?.name,
-            amount: invoice.amount_due,
-            currency: invoice.currency,
-            nextAttempt: invoice.next_payment_attempt
-              ? new Date(invoice.next_payment_attempt * 1000).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })
-              : undefined,
-          },
-        })
-        .catch((e) => console.error("[Stripe] Failed to send payment-failed email:", e));
-    }
-
-    auditLogger.logPayment(
-      AuditEventType.PAYMENT_FAILED,
-      "failure",
-      "Invoice payment failed",
-      {
-        userId: subscription.userId,
-        resourceId: invoice.id,
-        metadata: {
-          amount: invoice.amount_due,
-          currency: invoice.currency,
-          subscriptionId: subscription.id,
-        },
-      }
-    );
-  } catch (error) {
-    auditLogger.logPayment(
-      AuditEventType.PAYMENT_FAILED,
-      "failure",
-      "Failed to process failed invoice",
-      {
-        resourceId: invoice.id,
-        error: error instanceof Error ? error : new Error(String(error)),
-      }
-    );
-    throw error;
-  }
+  auditLogger.logPayment(AuditEventType.PAYMENT_FAILED, "failure", "Invoice payment failed", {
+    userId: synced.userId,
+    resourceId: invoice.id,
+    metadata: { amount: invoice.amount_due, currency: invoice.currency, subscriptionId: synced.subscription.id },
+  });
+  await sendEmail(synced.userId, "payment_failed", {
+    planName: synced.plan.name,
+    amount: invoice.amount_due,
+    currency: invoice.currency,
+    nextAttempt: invoice.next_payment_attempt ? formatDate(new Date(invoice.next_payment_attempt * 1000)) : undefined,
+  });
 }

@@ -1,7 +1,7 @@
 import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { getUserSubscription, getInvoices } from "@/actions/payments";
+import { getUserSubscription, getInvoices, getActivePlans } from "@/actions/payments";
 import { isUserAdmin } from "@/lib/auth-utils";
 import { InvoicesCard } from "@/components/invoices-card";
 import BillingClient from "@/components/billing-client";
@@ -24,7 +24,7 @@ export default async function BillingPage() {
   }
 
   const isAdmin = await isUserAdmin(session?.user?.id);
-  const [{ subscription }, { invoices }] = await Promise.all([getUserSubscription(), getInvoices()]);
+  const [{ subscription }, { invoices }, { plans }] = await Promise.all([getUserSubscription(), getInvoices(), getActivePlans()]);
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -39,7 +39,7 @@ export default async function BillingPage() {
         </div>
 
         <div className="space-y-6">
-          <BillingClient subscription={subscription || null} />
+          <BillingClient subscription={subscription || null} plans={plans} />
           <InvoicesCard invoices={invoices} />
         </div>
       </div>

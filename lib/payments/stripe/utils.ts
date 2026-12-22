@@ -39,3 +39,10 @@ export const formatAmount = (amount: number, currency: string = "usd"): string =
 export const getInterval = (interval: string): string => {
   return interval === "month" ? "mo" : "yr";
 };
+
+export const formatDate = (d: Date): string =>
+  d.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
+
+/** "$19.00 / month" */
+export const formatPrice = (amountCents: number, interval: string): string =>
+  `${new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(amountCents / 100)} / ${interval}`;

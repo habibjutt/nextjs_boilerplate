@@ -48,6 +48,8 @@ export const createBillingPortalSession = async () => {
 
     const portalSession = await stripe.billingPortal.sessions.create({
       customer: user.stripeCustomerId,
+      // optional: the portal configuration made by `npm run setup:stripe-portal` (card + invoices only)
+      ...(process.env.STRIPE_PORTAL_CONFIGURATION_ID ? { configuration: process.env.STRIPE_PORTAL_CONFIGURATION_ID } : {}),
       return_url: `${process.env.NEXT_PUBLIC_APP_URL}/billing`,
     });
 

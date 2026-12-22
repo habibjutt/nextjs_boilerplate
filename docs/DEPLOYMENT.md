@@ -66,6 +66,7 @@ Add these in Coolify under Environment Variables (both build + runtime):
 | `STRIPE_SECRET_KEY` | `sk_test_...` | For payments |
 | `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | `pk_test_...` | For payments |
 | `STRIPE_WEBHOOK_SECRET` | `whsec_...` | For payments |
+| `STRIPE_PORTAL_CONFIGURATION_ID` | `bpc_...` | No (run `npm run setup:stripe-portal`) |
 | `NEXT_PUBLIC_ENABLE_TWO_FACTOR` | `true`/`false` | No |
 | `NEXT_PUBLIC_ENABLE_EMAIL_VERIFICATION` | `true`/`false` | No |
 | `NODE_OPTIONS` | `--max-old-space-size=2048` | Low RAM servers |
@@ -86,10 +87,14 @@ Open the container terminal in Coolify and run:
 # Create admin account (interactive prompts) - or set ADMIN_EMAIL/ADMIN_PASSWORD env vars and redeploy
 npx tsx scripts/create-admin.ts
 npx tsx scripts/create-blog-permissions.ts
-
-# Seed pricing plans
-npx tsx scripts/seed-plans.ts
+npx tsx scripts/create-plan-permissions.ts   # or: npm run setup:plan-permissions
 ```
+
+Then, for payments:
+
+1. In Stripe, add a webhook endpoint `https://<your-domain>/api/webhooks/stripe` with these events: `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `customer.subscription.trial_will_end`, `invoice.payment_succeeded`, `invoice.payment_failed`. Put its signing secret in `STRIPE_WEBHOOK_SECRET`.
+2. Sign in as admin, open **Plans** and create your plans (name, monthly and yearly price in USD, trial days, features). Stripe products and prices are created for you. There is no seed script.
+3. Optional: `npm run setup:stripe-portal` and set `STRIPE_PORTAL_CONFIGURATION_ID`.
 
 ## Low-Memory Servers
 

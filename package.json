@@ -9,16 +9,17 @@
     "lint": "eslint",
     "postinstall": "prisma generate",
     "setup:admin": "tsx scripts/create-admin.ts",
-    "seed:plans": "tsx scripts/seed-plans.ts",
-    "check:subscriptions": "tsx scripts/check-subscriptions.ts",
+    "setup:plan-permissions": "tsx scripts/create-plan-permissions.ts",
+    "setup:stripe-portal": "tsx scripts/configure-portal.ts",
     "sync:subscriptions": "tsx scripts/sync-subscriptions.ts",
-    "sync:auto": "tsx scripts/auto-sync-subscriptions.ts",
     "setup:blog-permissions": "tsx scripts/create-blog-permissions.ts",
     "studio": "npx prisma studio",
     "docker:up": "docker compose up -d --build",
     "docker:dev": "docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build",
     "docker:down": "docker compose down",
-    "docker:logs": "docker compose logs -f app"
+    "docker:logs": "docker compose logs -f app",
+    "test": "tsx --test --test-concurrency=1 lib/entitlements/*.test.ts lib/payments/*.test.ts lib/payments/stripe/*.test.ts lib/admin/*.test.ts",
+    "test:billing": "tsx scripts/test-billing.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1195.0",

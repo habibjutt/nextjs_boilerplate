@@ -1,5 +1,6 @@
 import { BillingTables } from "@/components/billing-tables"
 import { ChartAreaInteractive } from "@/components/chart-area-interactive"
+import { NewEnquiries } from "@/components/new-enquiries"
 import { PlanBreakdownChart } from "@/components/plan-breakdown-chart"
 import { SectionCards } from "@/components/section-cards"
 import { getBillingStats } from "@/lib/admin/billing-stats"
@@ -17,6 +18,9 @@ export default async function Page() {
           <div className="grid gap-4 px-4 lg:grid-cols-5 lg:px-6">
             <div className="lg:col-span-3"><ChartAreaInteractive series={stats.series} /></div>
             <div className="lg:col-span-2"><PlanBreakdownChart data={stats.byPlan} /></div>
+          </div>
+          <div className="px-4 lg:px-6">
+            <NewEnquiries />
           </div>
           <div className="px-4 lg:px-6">
             <BillingTables stats={stats} />

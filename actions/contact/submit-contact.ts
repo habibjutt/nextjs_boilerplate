@@ -1,31 +1,24 @@
 'use server';
 
-import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 import { headers } from 'next/headers';
 import { EmailService } from '@/lib/email-service';
 import { appConfig } from '@/lib/config';
 import { getClientIdentifier, rateLimit } from '@/lib/security/rate-limiter';
-
-const contactSchema = z.object({
-  fullName: z.string().min(2, 'Name must be at least 2 characters'),
-  email: z.string().email('Please enter a valid email address'),
-  phoneNumber: z.string().optional(),
-  message: z.string().min(10, 'Message must be at least 10 characters'),
-});
-
-export type ContactFormData = z.infer<typeof contactSchema>;
+import { contactSchema, contactFieldErrors, type ContactField, type ContactFormData } from '@/lib/contact-schema';
 
 export async function submitContact(
   formData: ContactFormData
-): Promise<{ success: true } | { error: string }> {
+): Promise<{ success: true } | { error: string; fieldErrors?: Partial<Record<ContactField, string>> }> {
   const parsed = contactSchema.safeParse(formData);
 
   if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? 'Invalid form data' };
+    const fieldErrors = contactFieldErrors(parsed.error);
+    return { error: Object.values(fieldErrors)[0] ?? 'Invalid form data', fieldErrors };
   }
 
-  const { fullName, email, phoneNumber, message } = parsed.data;
+  const { fullName, email, message } = parsed.data;
+  const phoneNumber = parsed.data.phoneNumber || undefined; // '' means not given
 
   // Capture the submitter's IP for spam / audit purposes
   const headersList = await headers();

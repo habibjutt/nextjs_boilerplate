@@ -1,24 +1,18 @@
 'use client';
 
 import { useState } from 'react';
-import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { PhoneInput } from '@/components/ui/phone-input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { toast } from 'sonner';
 import { submitContact } from '@/actions/contact/submit-contact';
+import { CONTACT_LIMITS, contactFieldErrors, contactSchema, type ContactField } from '@/lib/contact-schema';
 import { Send, CheckCircle2 } from 'lucide-react';
 
-const contactSchema = z.object({
-  fullName: z.string().min(2, 'Name must be at least 2 characters'),
-  email: z.string().email('Please enter a valid email address'),
-  phoneNumber: z.string().optional(),
-  message: z.string().min(10, 'Message must be at least 10 characters'),
-});
-
-type FormErrors = Partial<Record<keyof z.infer<typeof contactSchema>, string>>;
+type FormErrors = Partial<Record<ContactField, string>>;
 
 type FormState = {
   fullName: string;
@@ -51,31 +45,23 @@ export function ContactForm() {
     e.preventDefault();
     setErrors({});
 
-    const validation = contactSchema.safeParse({
-      ...form,
-      phoneNumber: form.phoneNumber || undefined,
-    });
+    const validation = contactSchema.safeParse(form);
 
     if (!validation.success) {
-      const fieldErrors: FormErrors = {};
-      validation.error.issues.forEach((issue) => {
-        const field = issue.path[0] as keyof FormErrors;
-        if (field) fieldErrors[field] = issue.message;
-      });
+      const fieldErrors = contactFieldErrors(validation.error);
       setErrors(fieldErrors);
+      document.getElementById(Object.keys(fieldErrors)[0])?.focus();
       return;
     }
 
     setIsLoading(true);
 
     try {
-      const result = await submitContact({
-        ...validation.data,
-        phoneNumber: form.phoneNumber || undefined,
-      });
+      const result = await submitContact(validation.data);
 
       if ('error' in result) {
-        toast.error(result.error);
+        if (result.fieldErrors) setErrors(result.fieldErrors);
+        else toast.error(result.error);
         return;
       }
 
@@ -130,6 +116,8 @@ export function ContactForm() {
                 id="fullName"
                 name="fullName"
                 placeholder="John Doe"
+                autoComplete="name"
+                maxLength={CONTACT_LIMITS.name}
                 value={form.fullName}
                 onChange={(e) => handleChange('fullName', e.target.value)}
                 disabled={isLoading}
@@ -152,6 +140,8 @@ export function ContactForm() {
                 name="email"
                 type="email"
                 placeholder="you@example.com"
+                autoComplete="email"
+                maxLength={CONTACT_LIMITS.email}
                 value={form.email}
                 onChange={(e) => handleChange('email', e.target.value)}
                 disabled={isLoading}
@@ -167,16 +157,25 @@ export function ContactForm() {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="phoneNumber">Phone Number (optional)</Label>
-            <Input
+            <Label htmlFor="phoneNumber" className={errors.phoneNumber ? 'text-destructive' : ''}>
+              Phone Number (optional)
+            </Label>
+            <PhoneInput
               id="phoneNumber"
-              name="phoneNumber"
-              type="tel"
-              placeholder="+1 (555) 123-4567"
-              value={form.phoneNumber}
-              onChange={(e) => handleChange('phoneNumber', e.target.value)}
+              placeholder="+971 50 123 4567"
+              autoComplete="tel"
+              value={form.phoneNumber || undefined}
+              onChange={(value) => handleChange('phoneNumber', value ?? '')}
               disabled={isLoading}
+              error={!!errors.phoneNumber}
+              aria-invalid={!!errors.phoneNumber}
+              aria-describedby={errors.phoneNumber ? 'phoneNumber-error' : undefined}
             />
+            {errors.phoneNumber && (
+              <p id="phoneNumber-error" className="text-sm text-destructive">
+                {errors.phoneNumber}
+              </p>
+            )}
           </div>
 
           <div className="space-y-2">
@@ -188,17 +187,23 @@ export function ContactForm() {
               name="message"
               placeholder="Tell us how we can help you..."
               rows={5}
+              maxLength={CONTACT_LIMITS.message}
               value={form.message}
               onChange={(e) => handleChange('message', e.target.value)}
               disabled={isLoading}
               aria-invalid={!!errors.message}
               aria-describedby={errors.message ? 'message-error' : undefined}
             />
-            {errors.message && (
-              <p id="message-error" className="text-sm text-destructive">
-                {errors.message}
-              </p>
-            )}
+            <div className="flex justify-between gap-4">
+              {errors.message ? (
+                <p id="message-error" className="text-sm text-destructive">
+                  {errors.message}
+                </p>
+              ) : <span />}
+              <span className="text-xs text-muted-foreground tabular-nums">
+                {form.message.length}/{CONTACT_LIMITS.message}
+              </span>
+            </div>
           </div>
 
           <Button type="submit" disabled={isLoading} className="w-full sm:w-auto">

@@ -36,6 +36,7 @@ const iconMap: Record<string, Icon> = {
   emails: IconMail,
   settings: IconSettings,
   logs: IconListDetails,
+  enquiries: IconMail,
 }
 
 const navMainData: Array<{
@@ -116,6 +117,11 @@ const navMainData: Array<{
     title: "Emails",
     url: "/emails",
     iconKey: "emails",
+  },
+  {
+    title: "Enquiries",
+    url: "/enquiries",
+    iconKey: "enquiries",
   },
   {
     title: "Audit Logs",

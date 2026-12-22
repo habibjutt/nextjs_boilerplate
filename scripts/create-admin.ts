@@ -138,7 +138,7 @@ async function createAdminUser() {
 
 async function getOrCreateSuperAdminRole() {
   // Define all resources and actions
-  const resources = ['user', 'role', 'permission', 'setting', 'blog'];
+  const resources = ['user', 'role', 'permission', 'setting', 'blog', 'contact'];
   const actions = ['create', 'read', 'update', 'delete'];
 
   // Check if Super Admin role exists

@@ -2,8 +2,15 @@ import { getBaseEmailTemplate } from './base-template';
 import { appConfig } from '@/lib/config';
 import type { ContactFormEmailData } from './types';
 
+// Visitor input is untrusted: escape it so it can never become markup in the admin's inbox
+const esc = (s: string) =>
+  s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+
 export const getContactFormTemplate = (data: ContactFormEmailData): string => {
-  const { fullName, email, phoneNumber, message } = data;
+  const fullName = esc(data.fullName);
+  const email = esc(data.email);
+  const phoneNumber = data.phoneNumber ? esc(data.phoneNumber) : undefined;
+  const message = esc(data.message);
   const companyName = appConfig.name;
 
   const content = `

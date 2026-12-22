@@ -28,27 +28,13 @@ import { Eye, EyeOff } from "lucide-react"
 const signupSchema = z.object({
   name: z.string().min(2, "Name must be at least 2 characters"),
   email: z.string().email("Please enter a valid email address"),
-  password: z.string().min(8, "Password must be at least 8 characters"),
-  confirmPassword: z.string().min(8, "Password must be at least 8 characters"),
+  // Password policy is enforced by the server (lib/auth.ts); its error is shown via toast
+  password: z.string().min(1, "Password is required"),
+  confirmPassword: z.string().min(1, "Please confirm your password"),
 }).refine((data) => data.password === data.confirmPassword, {
   message: "Passwords do not match",
   path: ["confirmPassword"],
 })
-
-const getPasswordStrength = (password: string): { label: string; color: string; width: string } => {
-  if (!password) return { label: "", color: "", width: "0%" }
-  let score = 0
-  if (password.length >= 8) score++
-  if (password.length >= 12) score++
-  if (/[A-Z]/.test(password)) score++
-  if (/[0-9]/.test(password)) score++
-  if (/[^A-Za-z0-9]/.test(password)) score++
-
-  if (score <= 1) return { label: "Weak", color: "bg-destructive", width: "25%" }
-  if (score === 2) return { label: "Fair", color: "bg-yellow-500", width: "50%" }
-  if (score === 3) return { label: "Strong", color: "bg-blue-500", width: "75%" }
-  return { label: "Very Strong", color: "bg-green-500", width: "100%" }
-}
 
 export function SignupForm({
   className,
@@ -60,7 +46,6 @@ export function SignupForm({
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
-  const [passwordValue, setPasswordValue] = useState("")
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -196,8 +181,6 @@ export function SignupForm({
                         required
                         disabled={isLoading}
                         autoComplete="new-password"
-                        value={passwordValue}
-                        onChange={(e) => setPasswordValue(e.target.value)}
                         className={errors.password ? "border-red-500 focus-visible:ring-red-500" : ""}
                         aria-invalid={errors.password ? "true" : "false"}
                         aria-describedby={errors.password ? "password-error" : undefined}
@@ -212,19 +195,6 @@ export function SignupForm({
                         {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                       </button>
                     </div>
-                    {passwordValue && (
-                      <div className="mt-1">
-                        <div className="h-1.5 w-full bg-muted rounded-full overflow-hidden">
-                          <div
-                            className={`h-full transition-all ${getPasswordStrength(passwordValue).color}`}
-                            style={{ width: getPasswordStrength(passwordValue).width }}
-                          />
-                        </div>
-                        <p className="text-xs text-muted-foreground mt-0.5">
-                          Password strength: {getPasswordStrength(passwordValue).label}
-                        </p>
-                      </div>
-                    )}
                     {errors.password && (
                       <p id="password-error" className="text-sm font-medium text-red-600 mt-1">
                         {errors.password}

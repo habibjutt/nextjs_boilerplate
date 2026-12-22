@@ -11,8 +11,8 @@ import { z } from "zod";
 
 const passwordChangeSchema = z.object({
   currentPassword: z.string().min(1, "Current password is required"),
-  newPassword: z.string().min(8, "New password must be at least 8 characters"),
-  confirmPassword: z.string().min(8, "Password must be at least 8 characters"),
+  newPassword: z.string().min(1, "New password is required"),
+  confirmPassword: z.string().min(1, "Password is required"),
 }).refine((data) => data.newPassword === data.confirmPassword, {
   message: "Passwords do not match",
   path: ["confirmPassword"],
@@ -129,7 +129,6 @@ export function PasswordChangeForm() {
             }
             placeholder="Enter your new password"
             required
-            minLength={8}
             autoComplete="new-password"
             className={errors.newPassword ? "border-red-500 focus-visible:ring-red-500" : ""}
             aria-invalid={errors.newPassword ? "true" : "false"}
@@ -160,7 +159,6 @@ export function PasswordChangeForm() {
             }
             placeholder="Confirm your new password"
             required
-            minLength={8}
             autoComplete="new-password"
             className={errors.confirmPassword ? "border-red-500 focus-visible:ring-red-500" : ""}
             aria-invalid={errors.confirmPassword ? "true" : "false"}

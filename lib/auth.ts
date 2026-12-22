@@ -1,6 +1,6 @@
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
-import { createAuthMiddleware } from "better-auth/api";
+import { APIError, createAuthMiddleware } from "better-auth/api";
 import { emailOTP, twoFactor } from "better-auth/plugins";
 import { prisma } from "./prisma";
 import { EmailService } from "./email-service";
@@ -108,6 +108,13 @@ export const auth = betterAuth({
     // user (and its password) is deleted so whoever completes verification owns the password they chose.
     // Prevents pre-hijacking where an attacker pre-registers a victim's email with their own password.
     before: createAuthMiddleware(async (ctx) => {
+      // Password policy, enforced here for every endpoint that sets a password. Shown to the user as the error only.
+      if (["/sign-up/email", "/reset-password", "/change-password", "/set-password"].includes(ctx.path)) {
+        const pw = ctx.body?.newPassword ?? ctx.body?.password;
+        if (typeof pw === "string" && !(pw.length >= 10 && /[A-Za-z]/.test(pw) && /\d/.test(pw))) {
+          throw new APIError("BAD_REQUEST", { message: "Password must be at least 10 characters and include a letter and a number" });
+        }
+      }
       if (ctx.path !== "/sign-up/email") return;
       const email = typeof ctx.body?.email === "string" ? ctx.body.email.toLowerCase() : null;
       if (!email) return;
@@ -116,7 +123,7 @@ export const auth = betterAuth({
   },
   emailAndPassword: {
     enabled: true,
-    minPasswordLength: 8,
+    minPasswordLength: 10,
     requireEmailVerification: isEmailVerificationEnabled,
     // Sign-up with an email that already exists returns the same generic response as a new sign-up
     // (no account enumeration). The real owner is told by email instead.

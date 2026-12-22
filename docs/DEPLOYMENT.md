@@ -11,7 +11,7 @@ Deploy this SaaS boilerplate to Coolify (or any Docker-based host).
 | `docker-compose.prod.yml` | App only, external Postgres via `DATABASE_URL` (VPS / Coolify compose build pack) |
 
 ```bash
-cp .env.docker.example .env && docker compose up -d --build
+cp .env.example .env && docker compose up -d --build
 ```
 
 On every container start the entrypoint runs `prisma migrate deploy`; if `ADMIN_EMAIL` and `ADMIN_PASSWORD`

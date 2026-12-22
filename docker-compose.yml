@@ -1,5 +1,5 @@
 # App + Postgres, both named after PROJECT_NAME so every container/volume clearly belongs to this project.
-#   cp .env.docker.example .env   (edit it)   then   docker compose up -d --build
+#   cp .env.example .env   (edit it)   then   docker compose up -d --build
 name: ${PROJECT_NAME:-nextjs-boilerplate}
 
 services:
@@ -9,7 +9,7 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env (copy .env.docker.example)}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env (copy .env.example)}
       POSTGRES_DB: ${POSTGRES_DB:-nextjs_boilerplate}
     volumes:
       - pgdata:/var/lib/postgresql/data
@@ -30,6 +30,7 @@ services:
     restart: unless-stopped
     ports:
       - "127.0.0.1:${MAIL_UI_PORT:-8025}:8025"
+      - "127.0.0.1:1025:1025"   # SMTP, so `npm run dev` on the host can send into the same inbox
       # SMTP, so `npm run dev` on the host can send mail to the catcher
       - "127.0.0.1:${MAIL_SMTP_PORT:-1025}:1025"
 
@@ -60,6 +61,10 @@ services:
     environment:
       # Always points at the compose database (overrides anything in .env)
       DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-nextjs_boilerplate}
+      # Containers reach the bundled Mailpit by service name (.env keeps localhost for host-side dev).
+      # For real SMTP use docker-compose.prod.yml, or Resend (EMAIL_PROVIDER=resend), which ignores these.
+      SMTP_HOST: mail
+      SMTP_PORT: "1025"
     ports:
       - "${APP_PORT:-3000}:3000"
 

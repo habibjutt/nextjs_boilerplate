@@ -382,7 +382,7 @@ The whole stack (app + Postgres) runs in containers named after `PROJECT_NAME`
 (`<name>-app`, `<name>-db`, volume `<name>-pgdata`), so a colleague only needs Docker:
 
 ```bash
-cp .env.docker.example .env      # set PROJECT_NAME, POSTGRES_PASSWORD, BETTER_AUTH_SECRET, ADMIN_*
+cp .env.example .env      # the ONE env file (also used by `npm run dev`); set POSTGRES_PASSWORD, BETTER_AUTH_SECRET, ADMIN_*
 docker compose up -d --build     # or: npm run docker:up
 # -> http://localhost:3000   (migrations + first admin are applied on container start)
 

@@ -4,7 +4,6 @@ import { APIError, createAuthMiddleware, getSessionFromCtx } from "better-auth/a
 import { emailOTP, twoFactor } from "better-auth/plugins";
 import { prisma } from "./prisma";
 import { EmailService } from "./email-service";
-import { appConfig } from "./config";
 import { closeBilling, eraseEmailKeyedData, getDeletionBlockers } from "./privacy";
 import { deleteByUrl } from "./storage";
 import { auditLogger, AuditEventType } from "./security/audit-logger";
@@ -47,7 +46,6 @@ async function sendWelcomeEmail(user: { email: string; name?: string | null }) {
       type: "welcome",
       recipients: [user.email],
       data: { recipientEmail: user.email, recipientName: name, userName: name },
-      subject: `Welcome to ${appConfig.name}! 🎉`,
     });
   } catch (error) {
     console.error("❌ [Auth] Failed to send welcome email:", error);

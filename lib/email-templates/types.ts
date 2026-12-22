@@ -73,6 +73,6 @@ export type EmailData = OTPEmailData | ResetPasswordEmailData | PaymentReceiptEm
 export interface SendEmailRequest {
   type: EmailType;
   data: EmailData;
-  subject?: string;
   recipients?: string[];
+  replyTo?: string;
 }

@@ -19,6 +19,8 @@ export interface VarDef {
   sample: string;
 }
 
+// `any`: the registry holds defs for different data types in one list.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export interface EmailDef<D = any> {
   key: string;
   name: string;

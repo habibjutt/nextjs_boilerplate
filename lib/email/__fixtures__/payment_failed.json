@@ -1,0 +1,18 @@
+{
+  "data": {
+    "recipientEmail": "jane@example.com",
+    "recipientName": "Jane",
+    "planName": "Pro",
+    "amount": 1900,
+    "currency": "usd",
+    "nextAttempt": "December 25, 2026"
+  },
+  "subject": "Action needed: your {APP} payment failed",
+  "text": "{APP} We couldn't process your payment Hello Jane, Your latest payment of $19.00 for the Pro plan didn't go through. We'll try again on December 25, 2026 . To avoid losing access, please update your payment method. Update payment method Need help? Contact {SUPPORT} . {APP} Team {APP} {DESC} Website | Contact Us This is an automated email. Please do not reply to this message.",
+  "links": [
+    "mailto:{SUPPORT}",
+    "mailto:{SUPPORT}",
+    "{URL}",
+    "{URL}/billing"
+  ]
+}

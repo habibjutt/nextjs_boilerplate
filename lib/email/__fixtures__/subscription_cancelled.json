@@ -1,0 +1,14 @@
+{
+  "data": {
+    "recipientEmail": "jane@example.com",
+    "recipientName": "Jane",
+    "planName": "Pro"
+  },
+  "subject": "Subscription Cancelled",
+  "text": "{APP} Subscription Cancelled Hello Jane, Your subscription has been cancelled. You will continue to have access until the end of your current billing period. Subscription Ended We're sorry to see you go. If you change your mind, you can resubscribe at any time. Resubscribe If you have any questions, please contact our support team. {APP} Team {APP} {DESC} Website | Contact Us This is an automated email. Please do not reply to this message.",
+  "links": [
+    "mailto:{SUPPORT}",
+    "{URL}",
+    "{URL}/billing"
+  ]
+}

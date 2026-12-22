@@ -1,0 +1,13 @@
+{
+  "data": {
+    "recipientEmail": "jane@example.com",
+    "recipientName": "Jane"
+  },
+  "subject": "Your {APP} account has been deleted",
+  "text": "{APP} Your account has been deleted Hi Jane, Your {APP} account and its data have been permanently deleted, and any subscription was cancelled. If you didn't do this, contact {SUPPORT} right away. Thanks for having been with us. {APP} Team {APP} {DESC} Website | Contact Us This is an automated email. Please do not reply to this message.",
+  "links": [
+    "mailto:{SUPPORT}",
+    "mailto:{SUPPORT}",
+    "{URL}"
+  ]
+}

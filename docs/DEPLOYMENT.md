@@ -52,12 +52,15 @@ Add these in Coolify under Environment Variables (both build + runtime):
 | `NEXT_PUBLIC_APP_NAME` | `My SaaS` | Yes |
 | `NEXT_PUBLIC_APP_URL` | `https://app.example.com` | Yes |
 | `NEXT_PUBLIC_APP_DESCRIPTION` | `Your app description` | No |
-| `SMTP_HOST` | `mail.example.com` | For email |
+| `EMAIL_PROVIDER` | `smtp` / `resend` | For email (sign-up verification needs it) |
+| `RESEND_API_KEY` | `re_...` | With `resend` |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | from Google Cloud Console | For Google sign-in (redirect URI: `https://app.example.com/api/auth/callback/google`) |
+| `SMTP_HOST` | `mail.example.com` | With `smtp` |
 | `SMTP_PORT` | `465` | For email |
 | `SMTP_USER` | `noreply@example.com` | For email |
 | `SMTP_PASSWORD` | `your-password` | For email |
 | `SMTP_SECURE` | `true` | For email |
-| `SMTP_FROM_EMAIL` | `noreply@example.com` | For email |
+| `EMAIL_FROM` | `noreply@example.com` | For email |
 | `STRIPE_SECRET_KEY` | `sk_test_...` | For payments |
 | `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | `pk_test_...` | For payments |
 | `STRIPE_WEBHOOK_SECRET` | `whsec_...` | For payments |

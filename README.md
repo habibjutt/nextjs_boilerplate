@@ -107,7 +107,9 @@
 
 | Feature | Description |
 |---------|-------------|
-| **Transactional Email** | Nodemailer with SMTP support |
+| **Transactional Email** | Pick the provider from `.env`: `EMAIL_PROVIDER=smtp` (Nodemailer), `resend` (Resend API) or `none` |
+| **Email verification** | 6-digit code emailed at sign-up; required before sign-in (unverified users are sent back to `/verify-email`) |
+| **Sign in with Google** | Appears on `/login` and `/signup` once `GOOGLE_CLIENT_ID` + `GOOGLE_CLIENT_SECRET` are set |
 | **11 Email Templates** | Beautiful HTML templates for every event |
 | **Welcome Email** | Sent after email verification |
 | **OTP Email** | Verification codes with branded templates |
@@ -257,14 +259,16 @@ cp .env.example .env
 | `STRIPE_SECRET_KEY` | ✅ | Stripe secret key (`sk_test_...`) |
 | `STRIPE_WEBHOOK_SECRET` | ✅ | Webhook signing secret (`whsec_...`) |
 | `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | ✅ | Publishable key (`pk_test_...`) |
-| **Email / SMTP** | | |
-| `SMTP_HOST` | ✅ | SMTP server host |
-| `SMTP_PORT` | ✅ | SMTP port (usually `587`) |
-| `SMTP_USER` | ✅ | SMTP username |
-| `SMTP_PASSWORD` | ✅ | SMTP password |
+| **Email** | | |
+| `EMAIL_PROVIDER` | ❌ | `smtp`, `resend` or `none` (auto-detected from `RESEND_API_KEY` / `SMTP_HOST` when unset) |
+| `RESEND_API_KEY` | ❌ | Resend API key (when `EMAIL_PROVIDER=resend`) |
+| `SMTP_HOST` | smtp | SMTP server host |
+| `SMTP_PORT` | smtp | SMTP port (usually `587`) |
+| `SMTP_USER` | smtp | SMTP username (empty for Mailpit) |
+| `SMTP_PASSWORD` | smtp | SMTP password |
 | `EMAIL_FROM` | ✅ | Sender email address |
 | **OAuth (optional)** | | |
-| `GOOGLE_CLIENT_ID` | ❌ | Google OAuth client ID |
+| `GOOGLE_CLIENT_ID` | ❌ | Google OAuth client ID. Redirect URI to register: `<APP_URL>/api/auth/callback/google` |
 | `GOOGLE_CLIENT_SECRET` | ❌ | Google OAuth client secret |
 | `GITHUB_CLIENT_ID` | ❌ | GitHub OAuth client ID |
 | `GITHUB_CLIENT_SECRET` | ❌ | GitHub OAuth client secret |

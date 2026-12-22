@@ -1,5 +1,6 @@
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
+import { createAuthMiddleware } from "better-auth/api";
 import { emailOTP, twoFactor } from "better-auth/plugins";
 import { prisma } from "./prisma";
 import { EmailService } from "./email-service";
@@ -18,10 +19,28 @@ const trustedProxies = (
 const rule = (window: number, max: number) => ({ window, max });
 
 const isTwoFactorEnabled = process.env.NEXT_PUBLIC_ENABLE_TWO_FACTOR !== "false";
+// Email verification is on by default. Turn it off ("false") only for local dev without an email provider.
 const isEmailVerificationEnabled = process.env.NEXT_PUBLIC_ENABLE_EMAIL_VERIFICATION !== "false";
+
+// "Continue with Google" is enabled only when both keys are present
+const googleEnabled = !!(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
 
 // Track newly created users who need a welcome email after verification
 const pendingWelcomeEmails = new Set<string>();
+
+async function sendWelcomeEmail(user: { email: string; name?: string | null }) {
+  const name = user.name || user.email.split("@")[0];
+  try {
+    await new EmailService().sendEmail({
+      type: "welcome",
+      recipients: [user.email],
+      data: { recipientEmail: user.email, recipientName: name, userName: name },
+      subject: `Welcome to ${appConfig.name}! 🎉`,
+    });
+  } catch (error) {
+    console.error("❌ [Auth] Failed to send welcome email:", error);
+  }
+}
 
 export const auth = betterAuth({
   database: prismaAdapter(prisma, {
@@ -34,6 +53,9 @@ export const auth = betterAuth({
         after: async (user) => {
           if (!user.emailVerified) {
             pendingWelcomeEmails.add(user.id);
+          } else {
+            // Created already verified (Google sign-up): welcome right away
+            await sendWelcomeEmail(user);
           }
         },
       },
@@ -42,30 +64,72 @@ export const auth = betterAuth({
           if (!user.emailVerified || !pendingWelcomeEmails.has(user.id)) return;
 
           pendingWelcomeEmails.delete(user.id);
-          const emailService = new EmailService();
-
-          try {
-            await emailService.sendEmail({
-              type: 'welcome',
-              recipients: [user.email],
-              data: {
-                recipientEmail: user.email,
-                recipientName: user.name || user.email.split('@')[0],
-                userName: user.name || user.email.split('@')[0],
-              },
-              subject: `Welcome to ${appConfig.name}! 🎉`,
-            });
-          } catch (error) {
-            console.error('❌ [Auth] Failed to send welcome email:', error);
-          }
+          await sendWelcomeEmail(user);
         },
       },
     },
+    account: {
+      create: {
+        // Anti pre-hijacking: someone may have registered a victim's email with a password of their own
+        // (never verified). If the real owner later links Google, wipe that password login and its sessions.
+        after: async (account) => {
+          if (account.providerId === "credential") return;
+          const owner = await prisma.user.findUnique({
+            where: { id: account.userId },
+            select: { emailVerified: true },
+          });
+          if (!owner || owner.emailVerified) return;
+          await prisma.$transaction([
+            prisma.account.deleteMany({ where: { userId: account.userId, providerId: "credential" } }),
+            prisma.session.deleteMany({ where: { userId: account.userId } }),
+          ]);
+        },
+      },
+    },
+  },
+  account: {
+    // Google emails are verified: sign-in with Google links to (and verifies) an existing same-email account
+    accountLinking: { enabled: true, trustedProviders: ["google"], requireLocalEmailVerified: false },
+  },
+  ...(googleEnabled
+    ? {
+        socialProviders: {
+          google: {
+            clientId: process.env.GOOGLE_CLIENT_ID as string,
+            clientSecret: process.env.GOOGLE_CLIENT_SECRET as string,
+          },
+        },
+      }
+    : {}),
+  // OAuth failures land on /login?error=<code> instead of the raw better-auth error page
+  onAPIError: { errorURL: "/login" },
+  hooks: {
+    // Re-signing up with an email whose earlier sign-up was never verified starts over: the stale unverified
+    // user (and its password) is deleted so whoever completes verification owns the password they chose.
+    // Prevents pre-hijacking where an attacker pre-registers a victim's email with their own password.
+    before: createAuthMiddleware(async (ctx) => {
+      if (ctx.path !== "/sign-up/email") return;
+      const email = typeof ctx.body?.email === "string" ? ctx.body.email.toLowerCase() : null;
+      if (!email) return;
+      await prisma.user.deleteMany({ where: { email, emailVerified: false } });
+    }),
   },
   emailAndPassword: {
     enabled: true,
     minPasswordLength: 8,
     requireEmailVerification: isEmailVerificationEnabled,
+    // Sign-up with an email that already exists returns the same generic response as a new sign-up
+    // (no account enumeration). The real owner is told by email instead.
+    onExistingUserSignUp: async ({ user }) => {
+      // Unverified accounts are removed before sign-up (see hooks.before), so this is always a verified user
+      await new EmailService()
+        .sendEmail({
+          type: "account_exists",
+          recipients: [user.email],
+          data: { recipientEmail: user.email, recipientName: user.name },
+        })
+        .catch((e) => console.error("❌ [Auth] Failed to send account-exists email:", e));
+    },
     sendResetPassword: async ({ user, url }) => {
       const emailService = new EmailService();
       
@@ -89,7 +153,10 @@ export const auth = betterAuth({
   },
   emailVerification: {
     sendOnSignUp: isEmailVerificationEnabled,
-    autoSignInAfterVerification: !isEmailVerificationEnabled,
+    // Unverified user signs in with the right password -> a fresh code is emailed, API returns EMAIL_NOT_VERIFIED
+    sendOnSignIn: isEmailVerificationEnabled,
+    // Entering the correct code logs the user in (no second trip to the login page)
+    autoSignInAfterVerification: true,
   },
   user: {
     additionalFields: {

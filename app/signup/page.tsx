@@ -5,6 +5,7 @@ import { Logo } from "@/components/logo"
 import { Header } from "@/components/header"
 import { Footer } from "@/components/footer"
 import { SignupForm } from "@/components/signup-form"
+import { appConfig } from "@/lib/config"
 import { buildMetadata } from "@/lib/seo"
 
 export const metadata = buildMetadata({
@@ -30,7 +31,7 @@ export default async function SignupPage() {
         <div className="flex w-full max-w-sm flex-col gap-6">
           <h1 className="sr-only">Create your account</h1>
           <Logo className="self-center" />
-          <SignupForm />
+          <SignupForm googleEnabled={appConfig.features.googleAuth} />
         </div>
       </div>
       <Footer />

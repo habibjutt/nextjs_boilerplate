@@ -22,6 +22,15 @@ services:
       timeout: 5s
       retries: 10
 
+  # Local mail catcher: every email the app sends (verification codes, resets) shows up at http://localhost:8025.
+  # Nothing is delivered to real inboxes. Not part of docker-compose.prod.yml.
+  mail:
+    image: axllent/mailpit:latest
+    container_name: ${PROJECT_NAME:-nextjs-boilerplate}-mail
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${MAIL_UI_PORT:-8025}:8025"
+
   app:
     build:
       context: .
@@ -42,6 +51,8 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      mail:
+        condition: service_started
     env_file:
       - .env
     environment:

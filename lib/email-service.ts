@@ -1,5 +1,5 @@
 import { appConfig } from './config';
-import nodemailer, { type Transporter } from 'nodemailer';
+import { sendMail } from './email-provider';
 import type { SendEmailRequest, OTPEmailData, ResetPasswordEmailData, PaymentReceiptEmailData, WelcomeEmailData, SubscriptionEmailData, EmailChangeVerificationData, EmailChangeNotificationData } from './email-templates/types';
 import { getOTPEmailTemplate } from './email-templates/otp-template';
 import { getResetPasswordTemplate } from './email-templates/reset-password-template';
@@ -7,23 +7,10 @@ import { getPaymentReceiptTemplate } from './email-templates/payment-receipt-tem
 import { getWelcomeEmailTemplate } from './email-templates/welcome-template';
 import { getSubscriptionEmailTemplate } from './email-templates/subscription-template';
 import { getEmailChangeVerificationTemplate } from './email-templates/email-change-verification-template';
+import { getAccountExistsTemplate } from './email-templates/account-exists-template';
 import { getEmailChangeNotificationTemplate } from './email-templates/email-change-notification-template';
 
 export class EmailService {
-  private transporter: Transporter;
-
-  constructor() {
-    this.transporter = nodemailer.createTransport({
-      host: process.env.SMTP_HOST,
-      port: parseInt(process.env.SMTP_PORT || '587'),
-      secure: process.env.SMTP_SECURE === 'true',
-      auth: {
-        user: process.env.SMTP_USER,
-        pass: process.env.SMTP_PASSWORD,
-      },
-    });
-  }
-
   async sendEmail(request: SendEmailRequest): Promise<void> {
     const { type, data, recipients, subject } = request;
     
@@ -69,17 +56,18 @@ export class EmailService {
         htmlContent = getEmailChangeNotificationTemplate(data as EmailChangeNotificationData);
         emailSubject = subject || 'Email Change Requested';
         break;
+      case 'account_exists':
+        htmlContent = getAccountExistsTemplate(data);
+        emailSubject = subject || `Sign-up attempt on your ${appConfig.name} account`;
+        break;
       default:
         throw new Error(`Unsupported email type: ${type}`);
     }
 
-    const mailOptions = {
-      from: appConfig.emailFrom,
-      to: recipients?.[0] || (data as any).recipientEmail,
+    await sendMail({
+      to: recipients?.[0] || (data as { recipientEmail: string }).recipientEmail,
       subject: emailSubject,
       html: htmlContent,
-    };
-
-    await this.transporter.sendMail(mailOptions);
+    });
   }
 }

@@ -28,6 +28,8 @@ export const appConfig = {
   },
   features: {
     blog: true,
+    // Server-side only: pages pass this to client components (NEXT_PUBLIC_* would be frozen at build time)
+    googleAuth: !!(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET),
     socialLogin: !!(process.env.GOOGLE_CLIENT_ID || process.env.GITHUB_CLIENT_ID),
     twoFactor: true,
     apiKeys: true,

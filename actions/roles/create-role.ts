@@ -2,6 +2,7 @@
 
 import { db as prisma } from "@/lib/db";
 import { requirePermission } from "@/lib/auth-helpers";
+import { canGrantPermissions } from "@/lib/permissions";
 
 interface CreateRoleInput {
   name: string;
@@ -11,7 +12,7 @@ interface CreateRoleInput {
 
 export async function createRole(data: CreateRoleInput) {
   // Check permission to create roles
-  await requirePermission("role", "create");
+  const session = await requirePermission("role", "create");
 
   const { name, description, permissionIds } = data;
 
@@ -21,6 +22,15 @@ export async function createRole(data: CreateRoleInput) {
   }
 
   try {
+    // Validate permission ids and prevent granting permissions the caller doesn't hold
+    const validCount = await prisma.permission.count({ where: { id: { in: permissionIds } } });
+    if (validCount !== new Set(permissionIds).size) {
+      return { error: "One or more permissions are invalid" };
+    }
+    if (!(await canGrantPermissions(session.user.id, permissionIds))) {
+      return { error: "Forbidden: You cannot grant permissions you do not hold" };
+    }
+
     // Check if role already exists
     const existingRole = await prisma.role.findUnique({
       where: { name: name.trim() },

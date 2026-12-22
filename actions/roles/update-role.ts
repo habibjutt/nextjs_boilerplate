@@ -3,6 +3,7 @@
 import { db as prisma } from "@/lib/db";
 import { requirePermission } from "@/lib/auth-helpers";
 import { revalidatePath } from "next/cache";
+import { canGrantPermissions, isSuperAdmin } from "@/lib/permissions";
 
 interface UpdateRoleInput {
   id: string;
@@ -13,7 +14,7 @@ interface UpdateRoleInput {
 
 export async function updateRole(data: UpdateRoleInput) {
   // Check permission to update roles
-  await requirePermission("role", "update");
+  const session = await requirePermission("role", "update");
 
   const { id, name, description, permissionIds } = data;
 
@@ -30,6 +31,20 @@ export async function updateRole(data: UpdateRoleInput) {
 
     if (!existingRole) {
       return { error: "Role not found" };
+    }
+
+    // System roles (e.g. Super Admin) can only be edited by a Super Admin
+    if (existingRole.isSystem && !(await isSuperAdmin(session.user.id))) {
+      return { error: "Forbidden: Only a Super Admin can edit a system role" };
+    }
+
+    // Validate permission ids and prevent granting permissions the caller doesn't hold
+    const validCount = await prisma.permission.count({ where: { id: { in: permissionIds } } });
+    if (validCount !== new Set(permissionIds).size) {
+      return { error: "One or more permissions are invalid" };
+    }
+    if (!(await canGrantPermissions(session.user.id, permissionIds))) {
+      return { error: "Forbidden: You cannot grant permissions you do not hold" };
     }
 
     // Check if new name conflicts with another role

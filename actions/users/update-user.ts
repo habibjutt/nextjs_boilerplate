@@ -3,7 +3,7 @@
 import { db } from '@/lib/db';
 import { requirePermission } from '@/lib/auth-helpers';
 import { hashPassword } from 'better-auth/crypto';
-import { canAccessUser } from '@/lib/permissions';
+import { canAccessUser, canAssignRole, isSuperAdmin } from '@/lib/permissions';
 import { auditLogger, AuditEventType } from '@/lib/security/audit-logger';
 
 interface UpdateAdminInput {
@@ -43,10 +43,34 @@ export async function updateAdmin(data: UpdateAdminInput) {
     // Check if admin exists
     const existingAdmin = await db.user.findUnique({
       where: { id },
+      include: { role: true },
     });
 
     if (!existingAdmin) {
       return { error: 'Admin not found' };
+    }
+
+    // Privilege-escalation guards (see lib/permissions.ts)
+    const actorIsSuper = await isSuperAdmin(session.user.id);
+    if (
+      !actorIsSuper &&
+      id !== session.user.id &&
+      existingAdmin.isAdmin &&
+      existingAdmin.role?.name === 'Super Admin'
+    ) {
+      return { error: 'Forbidden: Only a Super Admin can edit a Super Admin' };
+    }
+
+    const newRoleId = role === undefined ? existingAdmin.roleId : role && role !== 'user' ? role : null;
+    const roleChanged = newRoleId !== existingAdmin.roleId;
+    const adminChanged = isAdmin !== undefined && isAdmin !== existingAdmin.isAdmin;
+    if ((roleChanged || adminChanged) && !(await canAssignRole(session.user.id, newRoleId))) {
+      auditLogger.logSecurity(
+        AuditEventType.USER_DATA_ACCESS_ATTEMPT,
+        `User ${session.user.id} attempted to assign role/admin rights they do not hold to user ${id}`,
+        { userId: session.user.id, metadata: { targetUserId: id, roleId: newRoleId } }
+      );
+      return { error: 'Forbidden: You cannot grant a role with more access than your own' };
     }
 
     // Check if email is already used by another admin

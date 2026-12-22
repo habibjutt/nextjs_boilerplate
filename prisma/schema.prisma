@@ -23,6 +23,7 @@ model User {
   roleId        String?
   role          Role?     @relation(fields: [roleId], references: [id])
   stripeCustomerId String? @unique
+  trialUsedAt   DateTime? // set when the user starts a trial: one trial per customer
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
@@ -151,44 +152,78 @@ model Setting {
 }
 
 model Plan {
-  id              String   @id @default(cuid())
-  name            String
-  description     String?
-  stripePriceId   String   @unique
-  stripeProductId String
-  amount          Int      // Amount in cents
-  currency        String   @default("usd")
-  interval        String   // "month" or "year"
-  features        String[] // Array of feature strings
-  isPopular       Boolean  @default(false)
-  isActive        Boolean  @default(true)
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  id                String   @id @default(cuid())
+  name              String
+  slug              String   @unique
+  description       String?
+  sortOrder         Int      @default(0) // higher = bigger plan, decides upgrade vs downgrade
+  isPopular         Boolean  @default(false)
+  isActive          Boolean  @default(true)
+  isFree            Boolean  @default(false) // exactly one: applies to anyone without a paid subscription
+  trialDays         Int      @default(0) // 0 = no trial
+  marketingFeatures String[] // bullet text on the pricing page, not used for gating
+  entitlements      Json     @default("{}") // feature key -> value, validated against lib/entitlements/catalog.ts
+  trialEntitlements Json? // overrides entitlements while the subscription is trialing
+  stripeProductId   String?  @unique
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  prices        PlanPrice[]
+  subscriptions Subscription[]
+
+  @@index([isActive])
+  @@index([sortOrder])
+}
+
+model PlanPrice {
+  id            String   @id @default(cuid())
+  planId        String
+  plan          Plan     @relation(fields: [planId], references: [id])
+  interval      String // "month" or "year"
+  amount        Int // cents, USD
+  currency      String   @default("usd")
+  stripePriceId String   @unique
+  isActive      Boolean  @default(true) // Stripe prices are immutable: a price change adds a row and deactivates the old one
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 
   subscriptions Subscription[]
 
-  @@index([interval])
-  @@index([isActive])
+  @@index([planId, interval, isActive])
 }
 
 model Subscription {
-  id                   String    @id @default(cuid())
+  id                   String     @id @default(cuid())
   userId               String
-  user                 User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user                 User       @relation(fields: [userId], references: [id], onDelete: Cascade)
   planId               String
-  plan                 Plan      @relation(fields: [planId], references: [id])
-  stripeSubscriptionId String    @unique
+  plan                 Plan       @relation(fields: [planId], references: [id])
+  planPriceId          String
+  planPrice            PlanPrice  @relation(fields: [planPriceId], references: [id])
+  stripeSubscriptionId String     @unique
   stripeCustomerId     String
-  status               String    // active, canceled, past_due, etc.
+  status               String // raw Stripe status: trialing, active, past_due, canceled, ...
   currentPeriodStart   DateTime
   currentPeriodEnd     DateTime
-  cancelAtPeriodEnd    Boolean   @default(false)
-  createdAt            DateTime  @default(now())
-  updatedAt            DateTime  @updatedAt
+  trialEnd             DateTime?
+  cancelAtPeriodEnd    Boolean    @default(false)
+  canceledAt           DateTime?
+  createdAt            DateTime   @default(now())
+  updatedAt            DateTime   @updatedAt
 
   @@index([userId])
   @@index([planId])
+  @@index([planPriceId])
   @@index([status])
+}
+
+/// Stripe webhook events: the id is the dedupe key. processedAt stays null until the handler succeeds, so a retry reprocesses.
+model StripeEvent {
+  id          String    @id
+  type        String
+  receivedAt  DateTime  @default(now())
+  processedAt DateTime?
+  error       String?
 }
 
 model Payment {

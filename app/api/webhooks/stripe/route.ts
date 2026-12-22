@@ -1,46 +1,22 @@
 import { headers } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
-import { stripe, stripeConfig } from "@/lib/payments/stripe/config";
+import { stripe, stripeConfig, isStripeEnabled } from "@/lib/payments/stripe/config";
 import { prisma } from "@/lib/prisma";
 import Stripe from "stripe";
-import { getClientIdentifier, createRateLimitMiddleware } from "@/lib/security/rate-limiter";
+import { getClientIdentifier } from "@/lib/security/rate-limiter";
 import { auditLogger, AuditEventType } from "@/lib/security/audit-logger";
 import { createEventGuard } from "@/lib/security/webhook-event-store";
 import { EmailService } from "@/lib/email-service";
-
-// Rate limiter: 100 requests per 15 minutes per IP
-const rateLimiter = createRateLimitMiddleware(100, 15 * 60 * 1000);
 
 export async function POST(request: NextRequest) {
   const requestHeaders = await headers();
   const clientIp = getClientIdentifier(requestHeaders);
   
-  // Apply rate limiting
-  const rateLimit = rateLimiter(clientIp);
-  if (!rateLimit.allowed) {
-    auditLogger.logSecurity(
-      AuditEventType.RATE_LIMIT_EXCEEDED,
-      "Webhook rate limit exceeded",
-      {
-        ipAddress: clientIp,
-        metadata: {
-          remaining: rateLimit.remaining,
-          resetAt: rateLimit.resetAt,
-        },
-      }
-    );
-    
-    return NextResponse.json(
-      { error: "Rate limit exceeded" },
-      { 
-        status: 429,
-        headers: {
-          "X-RateLimit-Remaining": rateLimit.remaining.toString(),
-          "X-RateLimit-Reset": rateLimit.resetAt.toString(),
-          "Retry-After": Math.ceil(rateLimit.resetAt / 1000).toString(),
-        },
-      }
-    );
+  // Disabled or misconfigured: refuse rather than verify against a missing secret.
+  // (No rate limiting here: signature verification is the control, and Stripe bursts from few IPs.)
+  const webhookSecret = stripeConfig.webhookSecret;
+  if (!isStripeEnabled || !webhookSecret) {
+    return NextResponse.json({ error: "Stripe webhooks are not configured" }, { status: 503 });
   }
 
   const body = await request.text();
@@ -65,7 +41,7 @@ export async function POST(request: NextRequest) {
     event = stripe.webhooks.constructEvent(
       body,
       signature,
-      stripeConfig.webhookSecret
+      webhookSecret
     );
     
     auditLogger.logWebhook(
@@ -389,8 +365,11 @@ async function handleCheckoutSessionCompleted(session: Stripe.Checkout.Session) 
     }
 
     if (session.payment_intent) {
-      await prisma.payment.create({
-        data: {
+      // upsert: the invoice.payment_succeeded event and the success page write the same payment
+      await prisma.payment.upsert({
+        where: { stripePaymentId: session.payment_intent as string },
+        update: {},
+        create: {
           userId,
           stripePaymentId: session.payment_intent as string,
           // Non-null: amount_total and currency were validated equal to plan values above
@@ -546,8 +525,13 @@ async function handleInvoicePaymentSucceeded(invoice: Stripe.Invoice) {
       return;
     }
 
-    await prisma.payment.create({
-      data: {
+    // $0 invoices (trials, 100% coupons) have no payment_intent: nothing to record
+    if (!invoice.payment_intent) return;
+
+    await prisma.payment.upsert({
+      where: { stripePaymentId: invoice.payment_intent as string },
+      update: {},
+      create: {
         userId: subscription.userId,
         stripePaymentId: invoice.payment_intent as string,
         amount: invoice.amount_paid,

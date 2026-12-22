@@ -37,9 +37,6 @@ export function NavMain({
 }) {
   const pathname = usePathname()
   const isIn = (url: string) => pathname === url || pathname.startsWith(url + "/")
-  // Dark pill on the white sidebar so the current page is obvious
-  const active =
-    "data-[active=true]:bg-sidebar-primary data-[active=true]:text-sidebar-primary-foreground data-[active=true]:font-medium"
 
   return (
     <SidebarGroup>
@@ -60,7 +57,6 @@ export function NavMain({
                       <SidebarMenuButton
                         tooltip={item.title}
                         isActive={!!item.items?.some((s) => pathname === s.url)}
-                        className={active}
                       >
                         {item.icon && <item.icon />}
                         <span>{item.title}</span>
@@ -71,7 +67,7 @@ export function NavMain({
                       <SidebarMenuSub>
                         {item.items.map((subItem) => (
                           <SidebarMenuSubItem key={subItem.title}>
-                            <SidebarMenuSubButton asChild isActive={pathname === subItem.url} className={active}>
+                            <SidebarMenuSubButton asChild isActive={pathname === subItem.url}>
                               <Link href={subItem.url}>
                                 <span>{subItem.title}</span>
                               </Link>
@@ -82,7 +78,7 @@ export function NavMain({
                     </CollapsibleContent>
                   </>
                 ) : (
-                  <SidebarMenuButton tooltip={item.title} asChild isActive={isIn(item.url)} className={active}>
+                  <SidebarMenuButton tooltip={item.title} asChild isActive={isIn(item.url)}>
                     <Link href={item.url}>
                       {item.icon && <item.icon />}
                       <span>{item.title}</span>

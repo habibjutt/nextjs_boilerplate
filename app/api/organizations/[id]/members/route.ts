@@ -45,9 +45,17 @@ export async function DELETE(request: NextRequest, { params }: Params) {
   const access = await requireOrgAccess(id, session.user.id, "admin")
   if (!access) return NextResponse.json({ error: "Forbidden" }, { status: 403 })
 
-  await prisma.organizationMember.delete({
+  const target = await prisma.organizationMember.findUnique({
     where: { organizationId_userId: { organizationId: id, userId } },
   })
+  if (!target) return NextResponse.json({ error: "Member not found" }, { status: 404 })
+
+  // Admins may only remove plain members; removing an admin or the owner needs the owner role
+  if (access.role !== "owner" && target.role !== "member") {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 })
+  }
+
+  await prisma.organizationMember.delete({ where: { id: target.id } })
 
   return NextResponse.json({ success: true })
 }

@@ -1,15 +1,12 @@
 'use server';
 
 import { db } from '@/lib/db';
-import { requirePermission, getSession } from '@/lib/auth-helpers';
-import { isSuperAdmin } from '@/lib/permissions';
+import { requirePermission } from '@/lib/auth-helpers';
+import { canAssignRole, isSuperAdmin } from '@/lib/permissions';
 
 export async function deleteUser(id: string) {
   // Check permission to delete users
-  await requirePermission("user", "delete");
-  
-  // Get session to check if deleting own account
-  const session = await getSession();
+  const session = await requirePermission("user", "delete");
 
   if (!id) {
     return { error: 'User ID is required' };
@@ -25,11 +22,13 @@ export async function deleteUser(id: string) {
       return { error: 'User not found' };
     }
 
-    // Only a Super Admin can delete a Super Admin, and the last one can never be deleted
+    // Cannot delete a user whose role holds more access than yours (Super Admin included)
+    if (!(await canAssignRole(session.user.id, existingUser.roleId))) {
+      return { error: 'Forbidden: You cannot delete a user with more access than your own' };
+    }
+
+    // The last Super Admin can never be deleted
     if (await isSuperAdmin(id)) {
-      if (!session || !(await isSuperAdmin(session.user.id))) {
-        return { error: 'Forbidden: Only a Super Admin can delete a Super Admin' };
-      }
       const superAdmins = await db.user.count({
         where: { isAdmin: true, role: { name: 'Super Admin' } },
       });
@@ -39,7 +38,7 @@ export async function deleteUser(id: string) {
     }
 
     // Prevent deleting the currently logged-in user
-    if (session && session.user.id === id) {
+    if (session.user.id === id) {
       return { error: 'You cannot delete your own account' };
     }
 

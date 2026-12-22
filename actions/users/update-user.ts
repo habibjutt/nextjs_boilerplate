@@ -51,19 +51,19 @@ export async function updateAdmin(data: UpdateAdminInput) {
     }
 
     // Privilege-escalation guards (see lib/permissions.ts)
-    const actorIsSuper = await isSuperAdmin(session.user.id);
-    if (
-      !actorIsSuper &&
-      id !== session.user.id &&
-      existingAdmin.isAdmin &&
-      existingAdmin.role?.name === 'Super Admin'
-    ) {
-      return { error: 'Forbidden: Only a Super Admin can edit a Super Admin' };
+    // Editing someone else (email, password, role) is account takeover if their role holds more access than yours
+    if (id !== session.user.id && !(await canAssignRole(session.user.id, existingAdmin.roleId))) {
+      return { error: 'Forbidden: You cannot edit a user with more access than your own' };
     }
 
     const newRoleId = role === undefined ? existingAdmin.roleId : role && role !== 'user' ? role : null;
     const roleChanged = newRoleId !== existingAdmin.roleId;
     const adminChanged = isAdmin !== undefined && isAdmin !== existingAdmin.isAdmin;
+
+    // Only a Super Admin may flip the admin flag on a user without a role
+    if (adminChanged && isAdmin && !newRoleId && !(await isSuperAdmin(session.user.id))) {
+      return { error: 'Forbidden: Only a Super Admin can make a user an admin without a role' };
+    }
     if ((roleChanged || adminChanged) && !(await canAssignRole(session.user.id, newRoleId))) {
       auditLogger.logSecurity(
         AuditEventType.USER_DATA_ACCESS_ATTEMPT,

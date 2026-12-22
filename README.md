@@ -253,6 +253,7 @@ cp .env.example .env
 | `STRIPE_SECRET_KEY` | ✅ | Stripe secret key (`sk_test_...`) |
 | `STRIPE_WEBHOOK_SECRET` | ✅ | Webhook signing secret (`whsec_...`) |
 | `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | ✅ | Publishable key (`pk_test_...`) |
+| `STRIPE_PORTAL_CONFIGURATION_ID` | ❌ | Billing portal configuration from `npm run setup:stripe-portal` (keeps a shared account's default portal untouched) |
 | **Email** | | |
 | `EMAIL_PROVIDER` | ❌ | `smtp`, `resend` or `none` (auto-detected from `RESEND_API_KEY` / `SMTP_HOST` when unset) |
 | `RESEND_API_KEY` | ❌ | Resend API key (when `EMAIL_PROVIDER=resend`) |

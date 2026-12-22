@@ -426,6 +426,7 @@ npx prisma studio
 | `npm run sync:subscriptions` | Re-sync every subscription from Stripe |
 | `npm test` | Unit tests (needs the database and Stripe test keys) |
 | `npm run test:billing` | End to end billing proof on Stripe test clocks (see below) |
+| `npm run test:email -- you@example.com` | Live check of the SMTP / Resend switch: sends one real email through Resend (set `RESEND_TEST_FROM` to a verified domain address) |
 | `npm run setup:blog-permissions` | Set up blog-related permissions |
 | `npm run studio` | Open Prisma Studio (database GUI) |
 

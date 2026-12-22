@@ -2,7 +2,7 @@
 import { db as prisma } from '@/lib/db';
 import { requirePermission } from '@/lib/auth-helpers';
 import { hashPassword } from 'better-auth/crypto';
-import { canAssignRole } from '@/lib/permissions';
+import { canAssignRole, isSuperAdmin } from '@/lib/permissions';
 
 interface CreateAdminInput {
   name: string;
@@ -33,6 +33,9 @@ export async function createAdmin(data: CreateAdminInput) {
   const roleId = role && role !== 'user' ? role : null;
   if (!(await canAssignRole(session.user.id, roleId))) {
     return { error: 'Forbidden: You cannot grant a role with more access than your own' };
+  }
+  if (isAdmin && !roleId && !(await isSuperAdmin(session.user.id))) {
+    return { error: 'Forbidden: Only a Super Admin can create an admin without a role' };
   }
 
   try {

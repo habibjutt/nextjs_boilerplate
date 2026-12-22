@@ -2,6 +2,7 @@
 
 import { db as prisma } from "@/lib/db";
 import { requirePermission } from "@/lib/auth-helpers";
+import { isSuperAdmin } from "@/lib/permissions";
 
 interface UpdatePermissionInput {
   id: string;
@@ -13,7 +14,7 @@ interface UpdatePermissionInput {
 
 export async function updatePermission(data: UpdatePermissionInput) {
   // Check permission to update permissions
-  await requirePermission("permission", "update");
+  const session = await requirePermission("permission", "update");
 
   const { id, name, description, resource, action } = data;
 
@@ -38,6 +39,15 @@ export async function updatePermission(data: UpdatePermissionInput) {
 
     if (!existingPermission) {
       return { error: "Permission not found" };
+    }
+
+    // Changing resource/action silently re-grants every role holding this permission, which would
+    // bypass canGrantPermissions. Only a Super Admin may do it.
+    if (
+      (existingPermission.resource !== resource.trim() || existingPermission.action !== action.trim()) &&
+      !(await isSuperAdmin(session.user.id))
+    ) {
+      return { error: "Forbidden: Only a Super Admin can change a permission's resource or action" };
     }
 
     // Check if new name conflicts with another permission

@@ -26,6 +26,9 @@ export enum AuditEventType {
   RATE_LIMIT_EXCEEDED = "rate_limit_exceeded",
   AUTHORIZATION_FAILED = "authorization_failed",
   USER_DATA_ACCESS_ATTEMPT = "user_data_access_attempt",
+  DATA_EXPORTED = "data_exported",
+  ACCOUNT_DELETION_REQUESTED = "account_deletion_requested",
+  ACCOUNT_DELETED = "account_deleted",
 
   // Error Events
   WEBHOOK_PROCESSING_ERROR = "webhook_processing_error",

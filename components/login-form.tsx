@@ -52,7 +52,7 @@ export function LoginForm({
   const [showPassword, setShowPassword] = useState(false)
 
   useEffect(() => {
-    if (oauthError) toast.error(OAUTH_ERRORS[oauthError] || "Google sign-in failed. Please try again.")
+    if (oauthError) toast.error(OAUTH_ERRORS[oauthError] || "Sign-in failed. Please try again.")
   }, [oauthError])
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {

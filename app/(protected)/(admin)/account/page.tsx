@@ -5,6 +5,7 @@ import { PasswordChangeForm } from "@/components/password-change-form";
 import { TwoFactorSettings } from "@/components/two-factor-settings";
 import { ApiKeyManager } from "@/components/api-keys-manager";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { PrivacySettings } from "@/components/privacy-settings";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export default async function AccountPage() {
@@ -24,10 +25,11 @@ export default async function AccountPage() {
           </div>
 
           <Tabs defaultValue="profile" className="space-y-6">
-            <TabsList className="grid w-full grid-cols-3 max-w-lg">
+            <TabsList className="grid w-full grid-cols-4 max-w-xl">
               <TabsTrigger value="profile">Profile</TabsTrigger>
               <TabsTrigger value="security">Security</TabsTrigger>
               <TabsTrigger value="api-keys">API Keys</TabsTrigger>
+              <TabsTrigger value="privacy">Privacy</TabsTrigger>
             </TabsList>
 
             <TabsContent value="profile" className="space-y-6">
@@ -63,6 +65,10 @@ export default async function AccountPage() {
 
             <TabsContent value="api-keys" className="space-y-6">
               <ApiKeyManager />
+            </TabsContent>
+
+            <TabsContent value="privacy" className="space-y-6">
+              <PrivacySettings userId={session!.user.id} />
             </TabsContent>
           </Tabs>
         </div>

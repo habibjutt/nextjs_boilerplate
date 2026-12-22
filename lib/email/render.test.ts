@@ -9,12 +9,14 @@ import { snapshot } from "./test-utils";
 const fixture = (key: string) =>
   JSON.parse(readFileSync(join(process.cwd(), "lib/email/__fixtures__", `${key}.json`), "utf8"));
 
-const ACCOUNT = [
+const ALL = [
   "otp", "reset_password", "welcome", "account_exists",
   "delete_account_confirmation", "account_deleted", "email_change_verification", "email_change_notification",
+  "trial_started", "trial_ending", "subscription_created", "cancellation_scheduled",
+  "subscription_cancelled", "plan_changed", "payment_receipt", "payment_failed", "contact_form",
 ];
 
-for (const key of ACCOUNT) {
+for (const key of ALL) {
   test(`${key}: default render matches the snapshot taken before the refactor`, () => {
     const def = getEmailDef(key)!;
     const fx = fixture(key);
@@ -25,7 +27,7 @@ for (const key of ACCOUNT) {
 }
 
 test("every email has a non empty subject and heading part, and a sample for each declared variable", () => {
-  assert.ok(EMAILS.length >= 8);
+  assert.deepEqual(EMAILS.map((d) => d.key).sort(), [...ALL].sort());
   for (const def of EMAILS) {
     for (const k of ["subject", "heading"]) {
       const part = def.parts.find((p) => p.key === k);
@@ -104,4 +106,30 @@ test("validateParts rejects an unknown variable, an empty or long subject, an un
   assert.ok(bad({ nonsense: "x" }).nonsense);
   assert.ok(bad({ body: "" }).body);
   assert.deepEqual(validateParts(def, { subject: "x".repeat(150) }), { ok: true });
+});
+
+test("trial_started without plan and days reads 'free trial of your plan' with no double space", () => {
+  const out = renderEmail("trial_started", { recipientEmail: "a@b.c", trialEnd: "January 5, 2027" });
+  assert.match(snapshot(out.html, out.subject).text, /Hello there, Welcome! Your free trial of your plan is now active\./);
+  assert.ok(!/free trial {2}of/.test(out.html));
+});
+
+test("plan_changed without a previous plan has no '(was' note", () => {
+  const out = renderEmail("plan_changed", { recipientEmail: "a@b.c", planName: "Max" });
+  const text = snapshot(out.html, out.subject).text;
+  assert.match(text, /Your subscription is now on Max \./);
+  assert.ok(!text.includes("(was"));
+});
+
+test("payment_receipt keeps its table whatever the text parts say, and accepts invoiceId", () => {
+  const def = getEmailDef("payment_receipt")!;
+  const overrides = Object.fromEntries(def.parts.map((p) => [p.key, "x"]));
+  const out = renderEmail("payment_receipt", { ...(def.sample as object), transactionId: undefined, invoiceId: "in_42" }, overrides);
+  for (const want of ["in_42", "19.00 USD", "December 22, 2026", "Pro (monthly)"]) assert.ok(out.html.includes(want), want);
+});
+
+test("contact_form shows the visitor's message escaped", () => {
+  const out = renderEmail("contact_form", { fullName: "Sam", email: "sam@example.com", message: "<img src=x onerror=1> hi" });
+  assert.ok(out.html.includes("&lt;img src=x onerror=1&gt; hi"));
+  assert.ok(!out.html.includes("<img src=x"));
 });

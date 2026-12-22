@@ -30,3 +30,9 @@ export async function saveRow(key: string, patch: { enabled?: boolean; overrides
 export async function resetOverrides(key: string, userId: string): Promise<void> {
   await prisma.emailTemplate.updateMany({ where: { key }, data: { overrides: {}, updatedById: userId } });
 }
+
+/** Every stored row at once, for the admin list. */
+export async function listRows(): Promise<Map<string, TemplateRow>> {
+  const rows = await prisma.emailTemplate.findMany();
+  return new Map(rows.map((r) => [r.key, { enabled: r.enabled, overrides: isTextMap(r.overrides) ? r.overrides : {} }]));
+}

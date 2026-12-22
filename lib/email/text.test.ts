@@ -51,3 +51,12 @@ test("lineToPlain removes line breaks that come from a value", () => {
 test("usedVariables lists each variable once, in order", () => {
   assert.deepEqual(usedVariables("{{a}} {{ b }} {{a}}"), ["a", "b"]);
 });
+
+test("textToHtml inline: no <p>, paragraphs joined by a double <br>", () => {
+  assert.equal(textToHtml("**Note:** {{n}}\n\nSecond", { n: "a" }, { inline: true }), "<strong>Note:</strong> a<br><br>Second");
+});
+
+test("textToHtml html option: a variable becomes ready made HTML, other values stay escaped", () => {
+  const out = textToHtml("Mail {{mail}} and {{n}}", { mail: "x@y.z", n: "<i>" }, { html: { mail: '<a href="mailto:x@y.z">x@y.z</a>' } });
+  assert.equal(out, '<p>Mail <a href="mailto:x@y.z">x@y.z</a> and &lt;i&gt;</p>');
+});

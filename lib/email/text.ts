@@ -5,7 +5,7 @@ type Vars = Record<string, string>;
 
 const VAR = /\{\{\s*(\w+)\s*\}\}/g;
 
-const escapeHtml = (s: string) =>
+export const escapeHtml = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 
 /** One pass: {{key}} becomes its value, an unknown key becomes "". A value is never expanded again. */
@@ -15,16 +15,23 @@ export function expand(text: string, vars: Vars): string {
 
 const escapedVars = (vars: Vars): Vars => Object.fromEntries(Object.entries(vars).map(([k, v]) => [k, escapeHtml(v)]));
 
+type HtmlOptions = {
+  /** No <p> wrappers (for text inside a styled box): paragraphs are joined by a double <br>. */
+  inline?: boolean;
+  /** Variables whose value is ready made, safe HTML (for example a mailto link). */
+  html?: Vars;
+};
+
 /** Paragraph text: escape, fill variables, **bold**, blank line = new paragraph, single newline = <br>. */
-export function textToHtml(text: string, vars: Vars): string {
-  const filled = expand(escapeHtml(text), escapedVars(vars)).replace(/\r\n?/g, "\n").trim();
+export function textToHtml(text: string, vars: Vars, opts: HtmlOptions = {}): string {
+  const filled = expand(escapeHtml(text), { ...escapedVars(vars), ...opts.html }).replace(/\r\n?/g, "\n").trim();
   if (!filled) return "";
-  return filled
+  const paragraphs = filled
     .split(/\n{2,}/)
     .map((p) => p.trim())
     .filter(Boolean)
-    .map((p) => `<p>${p.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/\n/g, "<br>")}</p>`)
-    .join("");
+    .map((p) => p.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/\n/g, "<br>"));
+  return opts.inline ? paragraphs.join("<br><br>") : paragraphs.map((p) => `<p>${p}</p>`).join("");
 }
 
 /** One line for a heading or button: escaped, no bold, no paragraph tags. */

@@ -1,31 +1,18 @@
 import { getBaseEmailTemplate } from './base-template';
-import { appConfig } from '@/lib/config';
+import { escapeHtml } from '@/lib/email/text';
 import type { OTPEmailData } from './types';
 
-export const getOTPEmailTemplate = (data: OTPEmailData): string => {
-  const { recipientName, otp, expiryMinutes = 10 } = data;
-  const companyName = appConfig.name;
+// `t` holds the editable texts, already turned into safe HTML. The code box is fixed.
+export const getOTPEmailTemplate = (data: OTPEmailData, t: Record<string, string>): string =>
+  getBaseEmailTemplate(`
+    <h2>${t.heading}</h2>
+    ${t.body}
 
-  const content = `
-    <h2>Verify Your Account</h2>
-    <p>Hello ${recipientName ? recipientName : 'there'},</p>
-    <p>You have requested a One-Time Password (OTP) to verify your account. Please use the code below:</p>
-    
-    <div class="otp-code">${otp}</div>
-    
+    <div class="otp-code">${escapeHtml(data.otp)}</div>
+
     <div class="info-box">
-      <p style="margin: 0; color: #dc3545;">
-        <strong>⚠️ Important:</strong> This code will expire in ${expiryMinutes} minutes.
-      </p>
+      <p style="margin: 0; color: #dc3545;">${t.warning}</p>
     </div>
-    
-    <p>If you did not request this code, please ignore this email or contact our support team if you have concerns.</p>
-    
-    <p style="margin-top: 30px;">
-      Best regards,<br>
-      <strong>${companyName} Team</strong>
-    </p>
-  `;
 
-  return getBaseEmailTemplate(content);
-};
+    ${t.footer}
+  `);

@@ -3,7 +3,10 @@ services:
   app:
     build:
       target: dev
-    command: ["sh", "-c", "node node_modules/prisma/build/index.js migrate deploy && npm run dev -- -H 0.0.0.0"]
+    # Same startup as production (migrations + first-admin bootstrap), then the dev server.
+    # sed strips CRLF in case Git on Windows checked the script out with Windows line endings.
+    command: ["sh", "-c", "sed 's/\\r$//' docker-entrypoint.sh > /tmp/entry.sh && sh /tmp/entry.sh npm run dev -- --webpack -H 0.0.0.0"]
+    # --webpack above: Turbopack cannot see file changes through Windows/macOS bind mounts, webpack + WATCHPACK_POLLING can.
     entrypoint: []
     volumes:
       - .:/app

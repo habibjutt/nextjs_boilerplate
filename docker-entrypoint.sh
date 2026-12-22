@@ -1,6 +1,13 @@
 #!/bin/sh
 set -e
 
+# Fail fast: the secret in .env.example is public, so sessions could be forged with it
+case "$NODE_ENV:$BETTER_AUTH_SECRET" in
+  production:your-secret-key*|production:*change-me*|production:)
+    echo "[entrypoint] BETTER_AUTH_SECRET is missing or still the example value. Generate one: openssl rand -base64 32" >&2
+    exit 1 ;;
+esac
+
 echo "[entrypoint] Applying database migrations..."
 node node_modules/prisma/build/index.js migrate deploy
 

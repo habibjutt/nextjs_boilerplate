@@ -619,6 +619,30 @@ async function handleInvoicePaymentFailed(invoice: Stripe.Invoice) {
       data: { status: "past_due" },
     });
 
+    // Dunning: tell the customer so they can fix their card (Stripe retries on its own schedule)
+    const [owner, plan] = await Promise.all([
+      prisma.user.findUnique({ where: { id: subscription.userId }, select: { email: true, name: true } }),
+      prisma.plan.findUnique({ where: { id: subscription.planId }, select: { name: true } }),
+    ]);
+    if (owner) {
+      await new EmailService()
+        .sendEmail({
+          type: "payment_failed",
+          recipients: [owner.email],
+          data: {
+            recipientEmail: owner.email,
+            recipientName: owner.name,
+            planName: plan?.name,
+            amount: invoice.amount_due,
+            currency: invoice.currency,
+            nextAttempt: invoice.next_payment_attempt
+              ? new Date(invoice.next_payment_attempt * 1000).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })
+              : undefined,
+          },
+        })
+        .catch((e) => console.error("[Stripe] Failed to send payment-failed email:", e));
+    }
+
     auditLogger.logPayment(
       AuditEventType.PAYMENT_FAILED,
       "failure",

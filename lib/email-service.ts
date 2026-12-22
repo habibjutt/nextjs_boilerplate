@@ -1,12 +1,13 @@
 import { appConfig } from './config';
 import { sendMail } from './email-provider';
-import type { SendEmailRequest, OTPEmailData, ResetPasswordEmailData, PaymentReceiptEmailData, WelcomeEmailData, SubscriptionEmailData, EmailChangeVerificationData, EmailChangeNotificationData } from './email-templates/types';
+import type { SendEmailRequest, OTPEmailData, ResetPasswordEmailData, PaymentReceiptEmailData, PaymentFailedEmailData, WelcomeEmailData, SubscriptionEmailData, EmailChangeVerificationData, EmailChangeNotificationData } from './email-templates/types';
 import { getOTPEmailTemplate } from './email-templates/otp-template';
 import { getResetPasswordTemplate } from './email-templates/reset-password-template';
 import { getPaymentReceiptTemplate } from './email-templates/payment-receipt-template';
 import { getWelcomeEmailTemplate } from './email-templates/welcome-template';
 import { getSubscriptionEmailTemplate } from './email-templates/subscription-template';
 import { getEmailChangeVerificationTemplate } from './email-templates/email-change-verification-template';
+import { getPaymentFailedTemplate } from './email-templates/payment-failed-template';
 import { getAccountExistsTemplate } from './email-templates/account-exists-template';
 import { getEmailChangeNotificationTemplate } from './email-templates/email-change-notification-template';
 
@@ -55,6 +56,10 @@ export class EmailService {
       case 'email_change_notification':
         htmlContent = getEmailChangeNotificationTemplate(data as EmailChangeNotificationData);
         emailSubject = subject || 'Email Change Requested';
+        break;
+      case 'payment_failed':
+        htmlContent = getPaymentFailedTemplate(data as PaymentFailedEmailData);
+        emailSubject = subject || `Action needed: your ${appConfig.name} payment failed`;
         break;
       case 'account_exists':
         htmlContent = getAccountExistsTemplate(data);

@@ -6,14 +6,17 @@ export function Footer() {
 
   const footerLinks = {
     product: [
-      { href: "/#pricing", label: "Pricing" },
+      { href: "/pricing", label: "Pricing" },
+      { href: "/changelog", label: "Changelog" },
       { href: "/contact", label: "Contact" },
     ],
     legal: [
       { href: "/terms", label: "Terms of Service" },
       { href: "/privacy", label: "Privacy Policy" },
+      { href: "/cookies", label: "Cookie Policy" },
     ],
     company: [
+      { href: "/about", label: "About" },
       { href: "/login", label: "Sign In" },
       { href: "/signup", label: "Sign Up" },
     ],

@@ -1,6 +1,7 @@
 "use client"
 
 import Link from "next/link"
+import { usePathname } from "next/navigation"
 import { type Icon } from "@tabler/icons-react"
 
 import {
@@ -34,6 +35,12 @@ export function NavMain({
     }[]
   }[]
 }) {
+  const pathname = usePathname()
+  const isIn = (url: string) => pathname === url || pathname.startsWith(url + "/")
+  // Dark pill on the white sidebar so the current page is obvious
+  const active =
+    "data-[active=true]:bg-sidebar-primary data-[active=true]:text-sidebar-primary-foreground data-[active=true]:font-medium"
+
   return (
     <SidebarGroup>
       <SidebarGroupLabel>Navigation</SidebarGroupLabel>
@@ -43,14 +50,18 @@ export function NavMain({
             <Collapsible
               key={item.title}
               asChild
-              defaultOpen={false}
+              defaultOpen={!!item.items?.some((s) => isIn(s.url))}
               className="group/collapsible"
             >
               <SidebarMenuItem>
                 {item.items && item.items.length > 0 ? (
                   <>
                     <CollapsibleTrigger asChild>
-                      <SidebarMenuButton tooltip={item.title}>
+                      <SidebarMenuButton
+                        tooltip={item.title}
+                        isActive={!!item.items?.some((s) => pathname === s.url)}
+                        className={active}
+                      >
                         {item.icon && <item.icon />}
                         <span>{item.title}</span>
                         <IconChevronRight className="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
@@ -60,7 +71,7 @@ export function NavMain({
                       <SidebarMenuSub>
                         {item.items.map((subItem) => (
                           <SidebarMenuSubItem key={subItem.title}>
-                            <SidebarMenuSubButton asChild>
+                            <SidebarMenuSubButton asChild isActive={pathname === subItem.url} className={active}>
                               <Link href={subItem.url}>
                                 <span>{subItem.title}</span>
                               </Link>
@@ -71,7 +82,7 @@ export function NavMain({
                     </CollapsibleContent>
                   </>
                 ) : (
-                  <SidebarMenuButton tooltip={item.title} asChild>
+                  <SidebarMenuButton tooltip={item.title} asChild isActive={isIn(item.url)} className={active}>
                     <Link href={item.url}>
                       {item.icon && <item.icon />}
                       <span>{item.title}</span>

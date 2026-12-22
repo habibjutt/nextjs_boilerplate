@@ -263,7 +263,7 @@ export default function BillingClient({ subscription }: BillingClientProps) {
               disabled={loading}
               className="w-full"
             >
-              {loading ? "Loading..." : "Update Payment Method"}
+              {loading ? "Loading..." : "Payment method & invoices"}
             </Button>
             <Button
               variant="outline"

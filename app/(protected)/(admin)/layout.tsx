@@ -20,6 +20,7 @@ export default async function AdminLayout({
 
   return (
     <SidebarProvider
+      className="admin-shell"
       style={
         {
           "--sidebar-width": "calc(var(--spacing) * 72)",

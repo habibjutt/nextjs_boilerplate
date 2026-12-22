@@ -5,3 +5,4 @@ export { resumeSubscription } from "./resume-subscription";
 export { createBillingPortalSession } from "./create-billing-portal-session";
 export { verifyCheckoutSession } from "./verify-checkout-session";
 export { getActivePlans } from "./get-plans";
+export { getInvoices, type InvoiceSummary } from "./get-invoices";

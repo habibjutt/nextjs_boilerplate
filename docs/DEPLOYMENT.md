@@ -61,6 +61,7 @@ Add these in Coolify under Environment Variables (both build + runtime):
 | `SMTP_PASSWORD` | `your-password` | For email |
 | `SMTP_SECURE` | `true` | For email |
 | `EMAIL_FROM` | `noreply@example.com` | For email |
+| `CRON_SECRET` | `openssl rand -hex 32` | For the daily cleanup job |
 | `STRIPE_SECRET_KEY` | `sk_test_...` | For payments |
 | `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | `pk_test_...` | For payments |
 | `STRIPE_WEBHOOK_SECRET` | `whsec_...` | For payments |
@@ -112,3 +113,22 @@ echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
 | Static page generation fails | Pages querying DB at build time need `export const dynamic = 'force-dynamic'` |
 | Pre-deploy command fails | Leave pre-deployment empty; migrations run in the container entrypoint |
 | Scripts fail with missing module | Verify `lib/` and `scripts/` are not in `.dockerignore` |
+
+
+## Scheduled cleanup
+
+Rate-limit rows, expired verification codes and sessions, abandoned (never verified) sign-ups older than 7 days
+and audit logs older than `LOG_RETENTION_DAYS` (90) are removed by one endpoint. Set `CRON_SECRET`, then call it
+once a day. In Coolify add a *Scheduled Task* on the app, or use any cron:
+
+```bash
+curl -fsS -X POST -H "Authorization: Bearer $CRON_SECRET" https://app.example.com/api/cron/cleanup
+```
+
+The endpoint returns 404 while `CRON_SECRET` is unset.
+
+## Stripe emails and invoices
+
+Failed renewals (`invoice.payment_failed`) email the customer a link to `/billing`; invoices and PDF receipts are
+listed on the same page. Enable the *Customer portal* in the Stripe dashboard (Settings → Billing → Customer portal)
+so "Payment method & invoices" works.

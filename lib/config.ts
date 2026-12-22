@@ -17,7 +17,7 @@ export const appConfig = {
   nav: {
     marketing: [
       { href: "/#features", label: "Features" },
-      { href: "/#pricing", label: "Pricing" },
+      { href: "/pricing", label: "Pricing" },
       { href: "/blog", label: "Blog" },
       { href: "/contact", label: "Contact" },
     ],

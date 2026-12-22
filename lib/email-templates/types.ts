@@ -1,4 +1,4 @@
-export type EmailType = 'otp' | 'reset_password' | 'payment_receipt' | 'welcome' | 'subscription_created' | 'subscription_cancelled' | 'email_change_verification' | 'email_change_notification' | 'account_exists';
+export type EmailType = 'otp' | 'reset_password' | 'payment_receipt' | 'welcome' | 'subscription_created' | 'subscription_cancelled' | 'email_change_verification' | 'email_change_notification' | 'account_exists' | 'payment_failed';
 
 export interface BaseEmailData {
   recipientEmail: string;
@@ -32,6 +32,13 @@ export interface PaymentReceiptEmailData extends BaseEmailData {
 export interface SubscriptionEmailData extends BaseEmailData {
   planName?: string;
   currentPeriodEnd?: string;
+}
+
+export interface PaymentFailedEmailData extends BaseEmailData {
+  planName?: string;
+  amount: number; // cents
+  currency?: string;
+  nextAttempt?: string; // human readable date, when Stripe will retry
 }
 
 export interface EmailChangeVerificationData extends BaseEmailData {
@@ -71,7 +78,7 @@ export interface BookingConfirmationEmailData {
   customerPhone?: string;
 }
 
-export type EmailData = OTPEmailData | ResetPasswordEmailData | PaymentReceiptEmailData | WelcomeEmailData | SubscriptionEmailData | EmailChangeVerificationData | EmailChangeNotificationData;
+export type EmailData = OTPEmailData | ResetPasswordEmailData | PaymentReceiptEmailData | WelcomeEmailData | SubscriptionEmailData | EmailChangeVerificationData | EmailChangeNotificationData | PaymentFailedEmailData;
 
 export interface SendEmailRequest {
   type: EmailType;

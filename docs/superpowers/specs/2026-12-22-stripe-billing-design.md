@@ -155,6 +155,11 @@ Added after the builder check (also my calls):
 - **One live subscription per user:** enforced in the app (checkout and change plan refuse a second one). No database unique index, because a second subscription created from the Stripe dashboard must still sync instead of making the webhook fail and retry forever. If more than one live row exists, the resolver uses the newest.
 - **Editing a plan changes access for current subscribers at once.** That is how an admin edited plan should behave. To keep old terms for existing customers, create a new plan and archive the old one. Trial values and trial days follow the plan's current values, also for someone already in a trial.
 
+Added later at the owner's request (admin dashboard on real data):
+
+- The admin dashboard drops its template dummy data (chart and table) and shows data from the database: total customers, paid subscribers, customers on a free trial, trials expired (trial ended, no live subscription), past due, cancelling, MRR (active plans only, yearly counted per month), revenue last 30 days and all time, trial conversion (ended trials that became paid), customers per plan (Free, trial, paid, past due), new subscriptions and revenue per day (90 days), and lists of customers on trial, with expired trials, and past due.
+- Computed in `lib/admin/billing-stats.ts`, a plain server module (not a server action, so it is not callable from outside the admin page).
+
 ## Left to the builder
 
 File and component names, exact zod schemas, the migration SQL for existing rows, form styling (follow the existing admin screens), email copy and design (follow `base-template.ts`), Stripe CLI install method on Windows, and the exact order of commits. Work happens on a feature branch with a PR, never on `main`.

@@ -19,9 +19,10 @@
     "docker:dev": "docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build",
     "docker:down": "docker compose down",
     "docker:logs": "docker compose logs -f app",
-    "test": "tsx --test --test-concurrency=1 lib/entitlements/*.test.ts lib/payments/*.test.ts lib/payments/stripe/*.test.ts lib/admin/*.test.ts lib/contact-schema.test.ts",
+    "test": "tsx --test --test-concurrency=1 lib/entitlements/*.test.ts lib/payments/*.test.ts lib/payments/stripe/*.test.ts lib/admin/*.test.ts lib/email/*.test.ts actions/emails/*.test.ts lib/contact-schema.test.ts",
     "test:billing": "tsx scripts/test-billing.ts",
-    "test:email": "tsx scripts/test-email-providers.ts"
+    "test:email": "tsx scripts/test-email-providers.ts",
+    "setup:email-permissions": "tsx scripts/create-email-permissions.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1195.0",

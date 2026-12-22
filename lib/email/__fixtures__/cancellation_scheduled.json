@@ -1,0 +1,16 @@
+{
+  "data": {
+    "recipientEmail": "jane@example.com",
+    "recipientName": "Jane",
+    "planName": "Pro",
+    "endDate": "January 22, 2027"
+  },
+  "subject": "Your subscription will end",
+  "text": "{APP} Your subscription will end Hello Jane, We have received your cancellation of Pro . You keep full access until January 22, 2027 and you will not be charged again. Changed your mind? You can resume your subscription any time before it ends. Resume subscription Questions? Contact {SUPPORT} . {APP} Team {APP} {DESC} Website | Contact Us This is an automated email. Please do not reply to this message.",
+  "links": [
+    "mailto:{SUPPORT}",
+    "mailto:{SUPPORT}",
+    "{URL}",
+    "{URL}/billing"
+  ]
+}

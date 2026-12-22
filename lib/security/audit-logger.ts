@@ -23,6 +23,10 @@ export enum AuditEventType {
   PLAN_ARCHIVED = "plan_archived",
   PLAN_CHANGED = "plan_changed",
   TRIAL_STARTED = "trial_started",
+  EMAIL_TEMPLATE_UPDATED = "email_template_updated",
+  EMAIL_TEMPLATE_TOGGLED = "email_template_toggled",
+  EMAIL_TEMPLATE_RESET = "email_template_reset",
+  EMAIL_SKIPPED_DISABLED = "email_skipped_disabled",
 
   // Security Events
   WEBHOOK_SIGNATURE_INVALID = "webhook_signature_invalid",

@@ -1,0 +1,16 @@
+{
+  "data": {
+    "fullName": "Sam Visitor",
+    "email": "sam@example.com",
+    "phoneNumber": "+1 555 0100",
+    "message": "Hello, I have a question."
+  },
+  "subject": "New Contact Form Inquiry from Sam Visitor — {APP}",
+  "text": "{APP} 📧 New Contact Form Inquiry You have received a new message from the contact form on {APP} Name: Sam Visitor Email: sam@example.com Phone: +1 555 0100 Message: Hello, I have a question. Recommended Actions: Reply to this inquiry within 24 hours Use the email address provided above to respond Log this inquiry in your CRM system Reply to Customer This is an automated notification from your website contact form. {APP} {DESC} Website | Contact Us This is an automated email. Please do not reply to this message.",
+  "links": [
+    "mailto:sam@example.com",
+    "mailto:sam@example.com?subject=Re: Your inquiry on {APP}",
+    "mailto:{SUPPORT}",
+    "{URL}"
+  ]
+}

@@ -2,8 +2,7 @@
 
 import { prisma } from '@/lib/prisma';
 import { headers } from 'next/headers';
-import { sendMail } from '@/lib/email-provider';
-import { getContactFormTemplate } from '@/lib/email-templates/contact-form-template';
+import { EmailService } from '@/lib/email-service';
 import { appConfig } from '@/lib/config';
 import { getClientIdentifier, rateLimit } from '@/lib/security/rate-limiter';
 import { contactSchema, contactFieldErrors, type ContactField, type ContactFormData } from '@/lib/contact-schema';
@@ -53,18 +52,11 @@ export async function submitContact(
       const toEmail = adminEmailSetting?.value || appConfig.emailFrom;
 
       if (toEmail) {
-        const htmlContent = getContactFormTemplate({
-          fullName,
-          email,
-          phoneNumber,
-          message,
-        });
-
-        await sendMail({
-          to: toEmail,
+        await new EmailService().sendEmail({
+          type: 'contact_form',
+          recipients: [toEmail],
           replyTo: email,
-          subject: `New Contact Form Inquiry from ${fullName} — ${appConfig.name}`,
-          html: htmlContent,
+          data: { fullName, email, phoneNumber, message },
         });
       }
     } catch (emailError) {

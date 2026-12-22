@@ -1,0 +1,18 @@
+{
+  "data": {
+    "recipientEmail": "jane@example.com",
+    "recipientName": "Jane",
+    "planName": "Max",
+    "previousPlanName": "Pro",
+    "priceText": "$49.00 / month",
+    "currentPeriodEnd": "January 22, 2027"
+  },
+  "subject": "Your plan has changed",
+  "text": "{APP} Your plan has changed Hello Jane, Your subscription is now on Max (was Pro). Price: $49.00 / month Current period ends: January 22, 2027 View subscription Questions? Contact {SUPPORT} . {APP} Team {APP} {DESC} Website | Contact Us This is an automated email. Please do not reply to this message.",
+  "links": [
+    "mailto:{SUPPORT}",
+    "mailto:{SUPPORT}",
+    "{URL}",
+    "{URL}/billing"
+  ]
+}

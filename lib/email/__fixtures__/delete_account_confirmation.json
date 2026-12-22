@@ -1,0 +1,15 @@
+{
+  "data": {
+    "recipientEmail": "jane@example.com",
+    "recipientName": "Jane",
+    "confirmUrl": "https://app.example.com/delete?token=abc",
+    "expiryMinutes": 60
+  },
+  "subject": "Confirm deleting your {APP} account",
+  "text": "{APP} Confirm account deletion Hi Jane, We received a request to permanently delete your {APP} account. This will: delete your profile, sign-in methods, API keys and sessions, cancel any active subscription immediately, remove your contact messages and organization memberships. This cannot be undone. Payment records may be kept where the law requires it. Yes, delete my account The link expires in 60 minutes and only works while you are signed in. If you didn't ask for this, ignore this email and consider changing your password. {APP} {DESC} Website | Contact Us This is an automated email. Please do not reply to this message.",
+  "links": [
+    "https://app.example.com/delete?token=abc",
+    "mailto:{SUPPORT}",
+    "{URL}"
+  ]
+}

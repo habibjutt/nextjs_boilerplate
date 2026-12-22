@@ -151,6 +151,15 @@ model Setting {
   @@index([key])
 }
 
+// Admin edits to an email (wording) and its on/off switch. No row = code defaults and on.
+model EmailTemplate {
+  key         String   @id // matches an entry of lib/email/registry.ts
+  enabled     Boolean  @default(true)
+  overrides   Json     @default("{}") // part key -> text
+  updatedAt   DateTime @updatedAt
+  updatedById String?
+}
+
 model Plan {
   id                String   @id @default(cuid())
   name              String

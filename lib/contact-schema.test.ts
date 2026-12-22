@@ -45,8 +45,8 @@ test('message: whitespace padding, length and control characters', () => {
 });
 
 test('email template escapes visitor input', async () => {
-  const { getContactFormTemplate } = await import('./email-templates/contact-form-template');
-  const html = getContactFormTemplate({
+  const { renderEmail } = await import('./email/render');
+  const { html } = renderEmail('contact_form', {
     fullName: '<script>alert(1)</script>',
     email: 'a@b.com',
     phoneNumber: '"><img src=x>',

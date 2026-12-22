@@ -5,6 +5,18 @@ import { prisma } from "./prisma";
 import { EmailService } from "./email-service";
 import { appConfig } from "./config";
 
+// Reverse proxies (Traefik/Coolify/nginx) in front of the app: better-auth only trusts a multi-hop
+// X-Forwarded-For chain when the proxies are listed here. Defaults to private/Docker ranges.
+const trustedProxies = (
+  process.env.TRUSTED_PROXIES || "127.0.0.1,::1,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16"
+)
+  .split(",")
+  .map((p) => p.trim())
+  .filter(Boolean);
+
+// Per-IP limits as [window seconds, max requests]
+const rule = (window: number, max: number) => ({ window, max });
+
 const isTwoFactorEnabled = process.env.NEXT_PUBLIC_ENABLE_TWO_FACTOR !== "false";
 const isEmailVerificationEnabled = process.env.NEXT_PUBLIC_ENABLE_EMAIL_VERIFICATION !== "false";
 
@@ -103,6 +115,36 @@ export const auth = betterAuth({
     updateAge: 60 * 60 * 24, // 1 day (every 1 day the session expiration is updated)
   },
   secret: process.env.BETTER_AUTH_SECRET,
+  // Shared across instances/restarts (Postgres "RateLimit" table); also enabled outside production
+  rateLimit: {
+    enabled: true,
+    storage: "database",
+    window: 60,
+    max: 100,
+    customRules: {
+      "/sign-in/email": rule(60, 10),
+      "/sign-up/email": rule(60, 5),
+      "/request-password-reset": rule(300, 3),
+      "/forget-password": rule(300, 3),
+      "/reset-password": rule(300, 5),
+      "/send-verification-email": rule(60, 3),
+      "/verify-email": rule(60, 10),
+      "/change-email": rule(300, 3),
+      "/email-otp/send-verification-otp": rule(60, 3),
+      "/email-otp/request-password-reset": rule(300, 3),
+      "/email-otp/reset-password": rule(300, 5),
+      "/email-otp/verify-email": rule(60, 5),
+      "/email-otp/check-verification-otp": rule(60, 5),
+      "/sign-in/email-otp": rule(60, 5),
+      "/two-factor/verify-totp": rule(60, 5),
+      "/two-factor/verify-otp": rule(60, 5),
+      "/two-factor/verify-backup-code": rule(60, 5),
+      "/two-factor/send-otp": rule(60, 3),
+    },
+  },
+  advanced: {
+    ipAddress: { trustedProxies },
+  },
   trustedOrigins: [
     process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000",
   ],

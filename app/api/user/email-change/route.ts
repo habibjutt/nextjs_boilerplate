@@ -5,6 +5,7 @@ import { appConfig } from "@/lib/config";
 import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 import crypto from "crypto";
+import { rateLimit } from "@/lib/security/rate-limiter";
 
 const EMAIL_CHANGE_TOKEN_EXPIRY_HOURS = 24;
 
@@ -16,6 +17,18 @@ export async function POST(request: Request) {
 
     if (!session) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    // 3 requests per hour per user: each call sends two emails
+    const limited = await rateLimit(`email-change:${session.user.id}`, { limit: 3, windowSeconds: 3600 });
+    if (!limited.success) {
+      return NextResponse.json(
+        { error: "Too many email change requests. Please try again later." },
+        {
+          status: 429,
+          headers: { "Retry-After": String(Math.max(Math.ceil((limited.resetAt - Date.now()) / 1000), 1)) },
+        }
+      );
     }
 
     const body = await request.json();

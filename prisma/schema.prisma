@@ -64,6 +64,10 @@ model Account {
   refreshToken String?
   idToken      String?
   expiresAt    DateTime?
+  // Required by better-auth >= 1.7 (schema check) and by OAuth providers
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope        String?
   password     String?
   
   createdAt    DateTime @default(now())
@@ -296,6 +300,10 @@ model TwoFactor {
   id          String @id @default(cuid())
   secret      String
   backupCodes String
+  // Required by better-auth >= 1.7 (TOTP lockout + verified-enrollment)
+  verified                Boolean   @default(true)
+  failedVerificationCount Int       @default(0)
+  lockedUntil             DateTime?
   userId      String @unique
   user        User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
@@ -311,4 +319,12 @@ model EmailChangeRequest {
 
   @@index([userId])
   @@index([token])
+}
+
+// Rate limit counters. Used by better-auth (database storage) and lib/security/rate-limiter.ts
+model RateLimit {
+  id          String @id @default(cuid())
+  key         String @unique
+  count       Int
+  lastRequest BigInt // epoch ms
 }

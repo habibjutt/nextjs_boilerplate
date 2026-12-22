@@ -15,7 +15,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Rate limit: 10 requests per minute per authenticated user
-    const rateLimitResult = rateLimit(`check-permission:${session.user.id}`, {
+    const rateLimitResult = await rateLimit(`check-permission:${session.user.id}`, {
       limit: 10,
       windowSeconds: 60,
     });

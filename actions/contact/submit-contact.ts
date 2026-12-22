@@ -6,6 +6,7 @@ import { headers } from 'next/headers';
 import nodemailer from 'nodemailer';
 import { getContactFormTemplate } from '@/lib/email-templates/contact-form-template';
 import { appConfig } from '@/lib/config';
+import { getClientIdentifier, rateLimit } from '@/lib/security/rate-limiter';
 
 const contactSchema = z.object({
   fullName: z.string().min(2, 'Name must be at least 2 characters'),
@@ -29,10 +30,14 @@ export async function submitContact(
 
   // Capture the submitter's IP for spam / audit purposes
   const headersList = await headers();
-  const ipAddress =
-    headersList.get('x-forwarded-for')?.split(',')[0]?.trim() ||
-    headersList.get('x-real-ip') ||
-    null;
+  const clientIp = getClientIdentifier(headersList);
+  const ipAddress = clientIp === 'unknown' ? null : clientIp;
+
+  // 5 submissions per 10 minutes per IP
+  const limited = await rateLimit(`contact:${clientIp}`, { limit: 5, windowSeconds: 600 });
+  if (!limited.success) {
+    return { error: 'Too many messages. Please try again later.' };
+  }
 
   try {
     // Persist the submission before attempting to send email

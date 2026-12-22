@@ -3,6 +3,7 @@ import { Footer } from "@/components/footer";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { appConfig } from "@/lib/config";
+import { getSiteSettings } from "@/lib/site-settings";
 import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
 import { isUserAdmin } from "@/lib/auth-utils";
@@ -12,33 +13,41 @@ import { TestimonialsSection } from "@/components/testimonials-section";
 import { FaqSection } from "@/components/faq-section";
 import { JsonLd } from "@/components/json-ld";
 import {
-  buildMetadata,
+  seoMeta,
   organizationSchema,
   webSiteSchema,
   softwareAppSchema,
   faqSchema,
 } from "@/lib/seo";
 
-export const metadata = buildMetadata({
-  title: `${appConfig.name} — Launch Your SaaS Faster`,
-  description:
-    "Ship your SaaS in days, not months. Production-ready Next.js starter with authentication, Stripe payments, admin dashboard, blog CMS, RBAC, and 50+ components.",
-  path: "/",
-  keywords: [
-    "SaaS boilerplate",
-    "Next.js starter kit",
-    "Stripe payments",
-    "admin dashboard",
-    "RBAC",
-    "blog CMS",
-    "authentication",
-    "shadcn/ui",
-    "Tailwind CSS",
-    "Prisma ORM",
-    "production ready",
-    "open source",
-  ],
-});
+// The home page is the site's front door: the admin Meta Tags settings override its defaults.
+export async function generateMetadata() {
+  const s = await getSiteSettings();
+  const adminKeywords = s.siteKeywords.split(",").map((k) => k.trim()).filter(Boolean);
+  return seoMeta({
+    title: s.siteTitle || `${appConfig.name} — Launch Your SaaS Faster`,
+    description:
+      s.siteDescription ||
+      "Ship your SaaS in days, not months. Production-ready Next.js starter with authentication, Stripe payments, admin dashboard, blog CMS, RBAC, and 50+ components.",
+    path: "/",
+    keywords: adminKeywords.length
+      ? adminKeywords
+      : [
+          "SaaS boilerplate",
+          "Next.js starter kit",
+          "Stripe payments",
+          "admin dashboard",
+          "RBAC",
+          "blog CMS",
+          "authentication",
+          "shadcn/ui",
+          "Tailwind CSS",
+          "Prisma ORM",
+          "production ready",
+          "open source",
+        ],
+  });
+}
 
 const homeFaqs = [
   {
@@ -79,10 +88,11 @@ export default async function Home() {
   });
 
   const isAdmin = await isUserAdmin(session?.user?.id);
+  const settings = await getSiteSettings();
 
   return (
     <div className="flex min-h-screen flex-col">
-      <JsonLd data={[organizationSchema(), webSiteSchema(), softwareAppSchema(), faqSchema(homeFaqs)]} />
+      <JsonLd data={[organizationSchema(settings), webSiteSchema(), softwareAppSchema(), faqSchema(homeFaqs)]} />
       <Header user={session?.user} isAdmin={isAdmin} />
 
       <main className="flex flex-col">

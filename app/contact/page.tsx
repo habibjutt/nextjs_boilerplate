@@ -1,4 +1,3 @@
-import { Metadata } from 'next';
 import { headers } from 'next/headers';
 import Link from 'next/link';
 import {
@@ -22,9 +21,9 @@ import { auth } from '@/lib/auth';
 import { isUserAdmin } from '@/lib/auth-utils';
 import { appConfig } from '@/lib/config';
 
-import { buildMetadata } from '@/lib/seo';
+import { seoMeta } from '@/lib/seo';
 
-export const metadata: Metadata = buildMetadata({
+export const generateMetadata = () => seoMeta({
   title: `Contact Us \u2014 ${appConfig.name}`,
   description: `Get in touch with ${appConfig.name}. We'd love to hear from you \u2014 send us a message, ask a question, or request support.`,
   path: '/contact',

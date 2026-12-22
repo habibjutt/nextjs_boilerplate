@@ -4,10 +4,10 @@ import { Footer } from "@/components/footer"
 import { appConfig } from "@/lib/config"
 import { auth } from "@/lib/auth"
 import { isUserAdmin } from "@/lib/auth-utils"
-import { buildMetadata } from "@/lib/seo"
+import { seoMeta } from "@/lib/seo"
 import { changelog } from "@/content/changelog"
 
-export const metadata = buildMetadata({
+export const generateMetadata = () => seoMeta({
   title: `Changelog — ${appConfig.name}`,
   description: `What is new in ${appConfig.name}.`,
   path: "/changelog",

@@ -6,9 +6,9 @@ import { appConfig } from "@/lib/config"
 import { auth } from "@/lib/auth"
 import { isUserAdmin } from "@/lib/auth-utils"
 import { isStripeEnabled } from "@/lib/payments/stripe/config"
-import { buildMetadata } from "@/lib/seo"
+import { seoMeta } from "@/lib/seo"
 
-export const metadata = buildMetadata({
+export const generateMetadata = () => seoMeta({
   title: `Pricing — ${appConfig.name}`,
   description: `Simple, transparent pricing for ${appConfig.name}.`,
   path: "/pricing",

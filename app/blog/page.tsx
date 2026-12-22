@@ -6,13 +6,13 @@ import { formatDistanceToNow } from "date-fns"
 import { headers } from "next/headers"
 import { auth } from "@/lib/auth"
 import { isUserAdmin } from "@/lib/auth-utils"
-import { buildMetadata } from "@/lib/seo"
+import { seoMeta } from "@/lib/seo"
 
 export const dynamic = 'force-dynamic'
 
 const PAGE_SIZE = 12
 
-export const metadata = buildMetadata({
+export const generateMetadata = () => seoMeta({
   title: "Blog — Latest Articles & Updates",
   description: "Read our latest articles on SaaS development, web technologies, product updates, and best practices for building modern applications.",
   path: "/blog",

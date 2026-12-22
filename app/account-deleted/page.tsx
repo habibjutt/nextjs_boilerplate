@@ -2,9 +2,9 @@ import Link from "next/link"
 import { Header } from "@/components/header"
 import { Footer } from "@/components/footer"
 import { Button } from "@/components/ui/button"
-import { buildMetadata } from "@/lib/seo"
+import { seoMeta } from "@/lib/seo"
 
-export const metadata = buildMetadata({
+export const generateMetadata = () => seoMeta({
   title: "Account deleted",
   description: "Your account has been deleted.",
   path: "/account-deleted",

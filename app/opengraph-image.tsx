@@ -1,12 +1,17 @@
 import { ImageResponse } from "next/og"
 import { appConfig } from "@/lib/config"
+import { getSiteSettings } from "@/lib/site-settings"
 
 // Default social preview for every page without its own image (1200x630), generated from the app name/description.
+// If the admin sets "Open Graph Image URL" in Settings, that image is served instead.
 export const alt = appConfig.name
 export const size = { width: 1200, height: 630 }
 export const contentType = "image/png"
 
-export default function OpengraphImage() {
+export default async function OpengraphImage() {
+  const { ogImage } = await getSiteSettings()
+  if (/^https?:\/\//i.test(ogImage)) return Response.redirect(ogImage, 302)
+
   return new ImageResponse(
     (
       <div

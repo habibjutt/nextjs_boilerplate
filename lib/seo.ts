@@ -1,4 +1,5 @@
 import { appConfig } from "@/lib/config";
+import { getSiteSettings, socialLinks, type SiteSettings } from "@/lib/site-settings";
 import type { Metadata } from "next";
 
 const baseUrl = appConfig.url;
@@ -68,27 +69,35 @@ export const buildMetadata = ({
   };
 };
 
+// Async wrapper for pages: uses the admin "Open Graph Image URL" setting unless the page passes its own.
+export const seoMeta = async (options: PageSeoOptions): Promise<Metadata> => {
+  const { ogImage } = await getSiteSettings();
+  return buildMetadata({ ogImage: ogImage || undefined, ...options });
+};
+
 // ─── JSON-LD Schema Generators ──────────────────────────────────────────────
 
-export const organizationSchema = () => ({
-  "@context": "https://schema.org",
-  "@type": "Organization",
-  name: appConfig.company.name,
-  url: baseUrl,
-  logo: `${baseUrl}/logo.svg`,
-  contactPoint: {
-    "@type": "ContactPoint",
-    email: appConfig.supportEmail,
-    contactType: "customer support",
-  },
-  ...(appConfig.company.twitter && {
-    sameAs: [
-      appConfig.company.twitter,
-      appConfig.company.github,
-      appConfig.company.linkedin,
-    ].filter(Boolean),
-  }),
-});
+export const organizationSchema = (settings: Partial<SiteSettings> = {}) => {
+  const fromSettings = socialLinks(settings).map((l) => l.url);
+  const sameAs = fromSettings.length
+    ? fromSettings
+    : [appConfig.company.twitter, appConfig.company.github, appConfig.company.linkedin].filter(Boolean);
+
+  return {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    name: settings.companyName || appConfig.company.name,
+    url: baseUrl,
+    logo: `${baseUrl}/logo.svg`,
+    contactPoint: {
+      "@type": "ContactPoint",
+      email: settings.email || appConfig.supportEmail,
+      ...(settings.phone && { telephone: settings.phone }),
+      contactType: "customer support",
+    },
+    ...(sameAs.length > 0 && { sameAs }),
+  };
+};
 
 export const webSiteSchema = () => ({
   "@context": "https://schema.org",

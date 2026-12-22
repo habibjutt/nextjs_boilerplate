@@ -6,9 +6,9 @@ import { Header } from "@/components/header"
 import { Footer } from "@/components/footer"
 import { SignupForm } from "@/components/signup-form"
 import { appConfig } from "@/lib/config"
-import { buildMetadata } from "@/lib/seo"
+import { seoMeta } from "@/lib/seo"
 
-export const metadata = buildMetadata({
+export const generateMetadata = () => seoMeta({
   title: "Create an Account",
   description: "Sign up for a free account. Get started with authentication, payments, and a full-featured SaaS dashboard in minutes.",
   path: "/signup",

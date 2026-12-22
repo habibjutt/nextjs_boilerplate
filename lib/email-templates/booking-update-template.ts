@@ -48,7 +48,7 @@ export const getBookingUpdateTemplate = (data: BookingUpdateEmailData): string =
 
     <p style="margin-top: 30px;">
       If you have any questions about this update, please don't hesitate to contact us at 
-      <a href="mailto:${process.env.SMTP_FROM_EMAIL || 'support@example.com'}" style="color: #3b82f6;">${process.env.SMTP_FROM_EMAIL || 'support@example.com'}</a>
+      <a href="mailto:${appConfig.supportEmail}" style="color: #3b82f6;">${appConfig.supportEmail}</a>
     </p>
     
     <p style="margin-top: 30px;">

@@ -2,6 +2,7 @@
 import { db as prisma } from '@/lib/db';
 import { requirePermission } from '@/lib/auth-helpers';
 import { hashPassword } from 'better-auth/crypto';
+import { canAssignRole } from '@/lib/permissions';
 
 interface CreateAdminInput {
   name: string;
@@ -14,9 +15,10 @@ interface CreateAdminInput {
 
 export async function createAdmin(data: CreateAdminInput) {
   // Check permission to create admins
-  await requirePermission("user", "create");
+  const session = await requirePermission("user", "create");
 
-  const { name, email, phone, password, role = 'user', isAdmin = false } = data;
+  const { name, phone, password, role = 'user', isAdmin = false } = data;
+  const email = data.email?.trim().toLowerCase();
 
   // Validate required fields
   if (!name || !email || !password) {
@@ -26,6 +28,11 @@ export async function createAdmin(data: CreateAdminInput) {
   // Validate password length
   if (password.length < 8) {
     return { error: 'Password must be at least 8 characters long' };
+  }
+
+  const roleId = role && role !== 'user' ? role : null;
+  if (!(await canAssignRole(session.user.id, roleId))) {
+    return { error: 'Forbidden: You cannot grant a role with more access than your own' };
   }
 
   try {
@@ -49,7 +56,7 @@ export async function createAdmin(data: CreateAdminInput) {
         email,
         phone: phone || null,
         emailVerified: true, // Admin-created users are pre-verified
-        roleId: role && role !== 'user' ? role : null,
+        roleId,
         isAdmin,
       },
     });

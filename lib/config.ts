@@ -4,6 +4,8 @@ export const appConfig = {
   description: process.env.NEXT_PUBLIC_APP_DESCRIPTION || "A production-ready SaaS boilerplate",
   url: process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000",
   logo: process.env.NEXT_PUBLIC_APP_LOGO || "/logo.png",
+  // Sender address for all outgoing email. EMAIL_FROM is canonical; SMTP_FROM_EMAIL kept for older setups.
+  emailFrom: process.env.EMAIL_FROM || process.env.SMTP_FROM_EMAIL,
   supportEmail: process.env.SUPPORT_EMAIL || process.env.EMAIL_FROM || "support@example.com",
   company: {
     name: process.env.NEXT_PUBLIC_COMPANY_NAME || process.env.NEXT_PUBLIC_APP_NAME || "SaaS App",

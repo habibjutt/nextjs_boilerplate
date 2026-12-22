@@ -1,11 +1,14 @@
 import { getActivePlans } from "@/actions/payments/get-plans";
 import { PricingCards } from "./pricing-cards";
+import { isStripeEnabled } from "@/lib/payments/stripe/config";
 
 interface PricingSectionProps {
   isLoggedIn: boolean;
 }
 
 export const PricingSection = async ({ isLoggedIn }: PricingSectionProps) => {
+  if (!isStripeEnabled) return null;
+
   const { plans } = await getActivePlans();
 
   if (!plans || plans.length === 0) {

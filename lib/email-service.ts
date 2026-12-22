@@ -1,3 +1,4 @@
+import { appConfig } from './config';
 import nodemailer, { type Transporter } from 'nodemailer';
 import type { SendEmailRequest, OTPEmailData, ResetPasswordEmailData, PaymentReceiptEmailData, WelcomeEmailData, SubscriptionEmailData, EmailChangeVerificationData, EmailChangeNotificationData } from './email-templates/types';
 import { getOTPEmailTemplate } from './email-templates/otp-template';
@@ -73,7 +74,7 @@ export class EmailService {
     }
 
     const mailOptions = {
-      from: process.env.SMTP_FROM_EMAIL,
+      from: appConfig.emailFrom,
       to: recipients?.[0] || (data as any).recipientEmail,
       subject: emailSubject,
       html: htmlContent,

@@ -114,3 +114,50 @@ export async function canAccessProtectedRoutes(
 
   return user.isAdmin;
 }
+
+const SUPER_ADMIN_ROLE = "Super Admin";
+
+async function getActor(userId: string) {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    include: { role: { include: { rolePermissions: true } } },
+  });
+  return {
+    isSuper: !!user?.isAdmin && user.role?.name === SUPER_ADMIN_ROLE,
+    permissionIds: new Set(user?.role?.rolePermissions.map((rp) => rp.permissionId) ?? []),
+  };
+}
+
+/** True if the user is an admin holding the "Super Admin" role. */
+export async function isSuperAdmin(userId: string): Promise<boolean> {
+  return (await getActor(userId)).isSuper;
+}
+
+/**
+ * Privilege-escalation guard. Only a Super Admin may grant anything; everyone else may only
+ * grant permissions they already hold (and never the Super Admin role).
+ */
+export async function canGrantPermissions(
+  actorId: string,
+  permissionIds: string[]
+): Promise<boolean> {
+  const actor = await getActor(actorId);
+  return actor.isSuper || permissionIds.every((id) => actor.permissionIds.has(id));
+}
+
+/** Can `actorId` assign `roleId` (null = no role) to a user? */
+export async function canAssignRole(
+  actorId: string,
+  roleId: string | null | undefined
+): Promise<boolean> {
+  if (!roleId) return true;
+  const actor = await getActor(actorId);
+  if (actor.isSuper) return true;
+
+  const role = await prisma.role.findUnique({
+    where: { id: roleId },
+    include: { rolePermissions: true },
+  });
+  if (!role || role.name === SUPER_ADMIN_ROLE) return false;
+  return role.rolePermissions.every((rp) => actor.permissionIds.has(rp.permissionId));
+}

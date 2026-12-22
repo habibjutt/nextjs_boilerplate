@@ -105,13 +105,6 @@ export async function POST(request: Request) {
       },
     });
 
-    console.log(
-      "✅ [EmailChange] Verification sent to:",
-      normalizedEmail,
-      "| Notification sent to:",
-      session.user.email
-    );
-
     return NextResponse.json({
       success: true,
       message:

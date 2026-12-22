@@ -33,7 +33,6 @@ export const auth = betterAuth({
           const emailService = new EmailService();
 
           try {
-            console.log('📧 [Auth] Sending welcome email to:', user.email);
             await emailService.sendEmail({
               type: 'welcome',
               recipients: [user.email],
@@ -44,7 +43,6 @@ export const auth = betterAuth({
               },
               subject: `Welcome to ${appConfig.name}! 🎉`,
             });
-            console.log('✅ [Auth] Welcome email sent successfully to:', user.email);
           } catch (error) {
             console.error('❌ [Auth] Failed to send welcome email:', error);
           }
@@ -57,11 +55,9 @@ export const auth = betterAuth({
     minPasswordLength: 8,
     requireEmailVerification: isEmailVerificationEnabled,
     sendResetPassword: async ({ user, url }) => {
-      console.log('🔐 [Auth] sendResetPassword called', { email: user.email, url });
       const emailService = new EmailService();
       
       try {
-        console.log('📧 [Auth] Sending password reset email to:', user.email);
         await emailService.sendEmail({
           recipients: [user.email],
           type: 'reset_password',
@@ -73,7 +69,6 @@ export const auth = betterAuth({
             expiryHours: 1,
           },
         });
-        console.log('✅ [Auth] Password reset email sent successfully');
       } catch (error) {
         console.error('❌ [Auth] Error sending password reset email:', error);
         throw error;
@@ -115,12 +110,10 @@ export const auth = betterAuth({
     emailOTP({
       overrideDefaultEmailVerification: true,
       async sendVerificationOTP({ email, otp, type }) {
-        console.log('🔐 [Auth] sendVerificationOTP called', { email, otp, type });
         const emailService = new EmailService();
         
         try {
           if (type === 'email-verification') {
-            console.log('📧 [Auth] Sending email verification OTP to:', email);
             await emailService.sendEmail({
               recipients: [email],
               type: 'otp',
@@ -131,9 +124,7 @@ export const auth = betterAuth({
                 expiryMinutes: 5,
               },
             });
-            console.log('✅ [Auth] Email verification OTP sent successfully');
           } else if (type === 'sign-in') {
-            console.log('📧 [Auth] Sending sign-in OTP to:', email);
             await emailService.sendEmail({
               recipients: [email],
               type: 'otp',
@@ -144,10 +135,8 @@ export const auth = betterAuth({
                 expiryMinutes: 5,
               },
             });
-            console.log('✅ [Auth] Sign-in OTP sent successfully');
           } else {
             // for password reset
-            console.log('📧 [Auth] Sending password reset OTP to:', email);
             await emailService.sendEmail({
               recipients: [email],
               type: 'otp',
@@ -158,7 +147,6 @@ export const auth = betterAuth({
                 expiryMinutes: 10,
               },
             });
-            console.log('✅ [Auth] Password reset OTP sent successfully');
           }
         } catch (error) {
           console.error('❌ [Auth] Error sending OTP email:', error);

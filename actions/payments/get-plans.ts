@@ -16,6 +16,7 @@ export interface PublicPlan {
   name: string;
   description: string | null;
   isPopular: boolean;
+  sortOrder: number;
   trialDays: number;
   marketingFeatures: string[];
   prices: PublicPlanPrice[];
@@ -48,6 +49,7 @@ export const getActivePlans = async () => {
       name: p.name,
       description: p.description,
       isPopular: p.isPopular,
+      sortOrder: p.sortOrder,
       trialDays: p.trialDays,
       marketingFeatures: p.marketingFeatures,
       prices: p.prices.map((pr) => ({ id: pr.id, interval: pr.interval as "month" | "year", amount: pr.amount })),

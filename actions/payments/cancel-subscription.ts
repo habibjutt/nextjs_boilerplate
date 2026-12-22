@@ -4,6 +4,7 @@ import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
 import { stripe } from "@/lib/payments/stripe/config";
 import { prisma } from "@/lib/prisma";
+import { syncSubscription } from "@/lib/payments/stripe/sync";
 import { auditLogger, AuditEventType } from "@/lib/security/audit-logger";
 import { getClientIdentifier } from "@/lib/security/rate-limiter";
 
@@ -62,7 +63,7 @@ export const cancelSubscription = async (subscriptionId: string) => {
     // Cancel at period end with idempotency
     const idempotencyKey = `cancel_${subscriptionId}_${Date.now()}`;
     
-    await stripe.subscriptions.update(
+    const updated = await stripe.subscriptions.update(
       subscription.stripeSubscriptionId,
       {
         cancel_at_period_end: true,
@@ -72,10 +73,8 @@ export const cancelSubscription = async (subscriptionId: string) => {
       }
     );
 
-    await prisma.subscription.update({
-      where: { id: subscriptionId },
-      data: { cancelAtPeriodEnd: true },
-    });
+    // the webhook writes the same row and sends the "cancellation scheduled" email
+    await syncSubscription(updated, { userId: session.user.id });
 
     auditLogger.logPayment(
       AuditEventType.SUBSCRIPTION_CANCELLED,

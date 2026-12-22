@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -20,6 +21,7 @@ interface PricingCardsProps {
 const money = (cents: number) => (cents / 100).toLocaleString("en-US", { minimumFractionDigits: cents % 100 ? 2 : 0, maximumFractionDigits: 2 });
 
 export const PricingCards = ({ plans, isLoggedIn, trialEligible, currentPlanId }: PricingCardsProps) => {
+  const router = useRouter();
   const [interval, setInterval] = useState<"month" | "year">("month");
   const [isPending, startTransition] = useTransition();
   const [loadingId, setLoadingId] = useState<string | null>(null);
@@ -40,7 +42,7 @@ export const PricingCards = ({ plans, isLoggedIn, trialEligible, currentPlanId }
   const buy = (priceId: string) => {
     if (!isLoggedIn) {
       toast.error("Please log in to subscribe");
-      window.location.href = "/login";
+      router.push("/login");
       return;
     }
     setLoadingId(priceId);
@@ -51,7 +53,7 @@ export const PricingCards = ({ plans, isLoggedIn, trialEligible, currentPlanId }
         setLoadingId(null);
         return;
       }
-      if (result.url) window.location.href = result.url;
+      if (result.url) window.location.assign(result.url);
     });
   };
 

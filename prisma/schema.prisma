@@ -161,7 +161,7 @@ model Plan {
   isActive          Boolean  @default(true)
   isFree            Boolean  @default(false) // exactly one: applies to anyone without a paid subscription
   trialDays         Int      @default(0) // 0 = no trial
-  marketingFeatures String[] // bullet text on the pricing page, not used for gating
+  marketingFeatures String[] @default([]) // bullet text on the pricing page, not used for gating
   entitlements      Json     @default("{}") // feature key -> value, validated against lib/entitlements/catalog.ts
   trialEntitlements Json? // overrides entitlements while the subscription is trialing
   stripeProductId   String?  @unique

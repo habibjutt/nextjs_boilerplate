@@ -18,6 +18,11 @@ export enum AuditEventType {
   PAYMENT_FAILED = "payment_failed",
   PAYMENT_VALIDATION_FAILED = "payment_validation_failed",
   BILLING_PORTAL_ACCESSED = "billing_portal_accessed",
+  PLAN_CREATED = "plan_created",
+  PLAN_UPDATED = "plan_updated",
+  PLAN_ARCHIVED = "plan_archived",
+  PLAN_CHANGED = "plan_changed",
+  TRIAL_STARTED = "trial_started",
 
   // Security Events
   WEBHOOK_SIGNATURE_INVALID = "webhook_signature_invalid",

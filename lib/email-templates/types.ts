@@ -1,4 +1,4 @@
-export type EmailType = 'otp' | 'reset_password' | 'payment_receipt' | 'welcome' | 'subscription_created' | 'subscription_cancelled' | 'email_change_verification' | 'email_change_notification' | 'account_exists' | 'payment_failed' | 'delete_account_confirmation' | 'account_deleted';
+export type EmailType = 'otp' | 'reset_password' | 'payment_receipt' | 'welcome' | 'subscription_created' | 'subscription_cancelled' | 'email_change_verification' | 'email_change_notification' | 'account_exists' | 'payment_failed' | 'trial_started' | 'trial_ending' | 'plan_changed' | 'cancellation_scheduled' | 'delete_account_confirmation' | 'account_deleted';
 
 export interface BaseEmailData {
   recipientEmail: string;
@@ -32,6 +32,11 @@ export interface PaymentReceiptEmailData extends BaseEmailData {
 export interface SubscriptionEmailData extends BaseEmailData {
   planName?: string;
   currentPeriodEnd?: string;
+  trialEnd?: string; // human readable date
+  trialDays?: number;
+  priceText?: string; // e.g. "$19.00 / month"
+  previousPlanName?: string;
+  endDate?: string; // when a scheduled cancellation takes effect
 }
 
 export interface DeleteAccountEmailData extends BaseEmailData {

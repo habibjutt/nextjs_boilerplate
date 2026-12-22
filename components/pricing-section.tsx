@@ -9,7 +9,7 @@ interface PricingSectionProps {
 export const PricingSection = async ({ isLoggedIn }: PricingSectionProps) => {
   if (!isStripeEnabled) return null;
 
-  const { plans } = await getActivePlans();
+  const { plans, trialEligible, currentPlanId } = await getActivePlans();
 
   if (!plans || plans.length === 0) {
     return null;
@@ -23,12 +23,12 @@ export const PricingSection = async ({ isLoggedIn }: PricingSectionProps) => {
             Choose Your Plan
           </h2>
           <p className="mt-3 text-muted-foreground">
-            Select the perfect plan for your needs. All plans include a 14-day free trial.
+            Simple, transparent pricing. Change or cancel any time.
           </p>
         </div>
 
         <div className="mt-12">
-          <PricingCards plans={plans} isLoggedIn={isLoggedIn} />
+          <PricingCards plans={plans} isLoggedIn={isLoggedIn} trialEligible={trialEligible} currentPlanId={currentPlanId} />
         </div>
       </div>
     </section>

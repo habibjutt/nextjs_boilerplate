@@ -115,7 +115,10 @@ export function PlanForm({ initial }: { initial?: PlanFormInitial }) {
         monthlyAmount: m,
         yearlyAmount: y,
       });
-      if ("error" in res) return toast.error(res.error);
+      if ("error" in res) {
+        toast.error(res.error);
+        return;
+      }
       toast.success("Plan saved");
       router.push("/plans");
       router.refresh();

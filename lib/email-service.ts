@@ -50,6 +50,22 @@ export class EmailService {
         htmlContent = getSubscriptionEmailTemplate(data as SubscriptionEmailData, 'cancelled');
         emailSubject = subject || 'Subscription Cancelled';
         break;
+      case 'trial_started':
+        htmlContent = getSubscriptionEmailTemplate(data as SubscriptionEmailData, 'trial_started');
+        emailSubject = subject || 'Your free trial has started';
+        break;
+      case 'trial_ending':
+        htmlContent = getSubscriptionEmailTemplate(data as SubscriptionEmailData, 'trial_ending');
+        emailSubject = subject || 'Your free trial ends soon';
+        break;
+      case 'plan_changed':
+        htmlContent = getSubscriptionEmailTemplate(data as SubscriptionEmailData, 'plan_changed');
+        emailSubject = subject || 'Your plan has changed';
+        break;
+      case 'cancellation_scheduled':
+        htmlContent = getSubscriptionEmailTemplate(data as SubscriptionEmailData, 'cancellation_scheduled');
+        emailSubject = subject || 'Your subscription will end';
+        break;
       case 'email_change_verification':
         htmlContent = getEmailChangeVerificationTemplate(data as EmailChangeVerificationData);
         emailSubject = subject || 'Verify Your New Email Address';

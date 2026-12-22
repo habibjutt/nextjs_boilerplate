@@ -80,7 +80,8 @@ export async function buildUserExport(userId: string) {
       subscriptions: {
         select: {
           status: true, currentPeriodStart: true, currentPeriodEnd: true, cancelAtPeriodEnd: true, createdAt: true,
-          plan: { select: { name: true, amount: true, currency: true, interval: true } },
+          plan: { select: { name: true } },
+          planPrice: { select: { amount: true, currency: true, interval: true } },
         },
       },
       apiKeys: { select: { name: true, keyPrefix: true, createdAt: true, lastUsedAt: true, expiresAt: true, revokedAt: true } },

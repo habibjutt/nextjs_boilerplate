@@ -21,6 +21,6 @@ export function resolveEntitlements(input: {
   const { state, plan, free } = input;
   if (state === "free" || !plan) return parseEntitlements(free.entitlements);
   const base = parseEntitlements(plan.entitlements);
-  if (state === "trialing") return { ...base, ...parseOverrides(plan.trialEntitlements) };
+  if (state === "trialing") return { ...base, ...parseOverrides(plan.trialEntitlements) } as Entitlements;
   return base;
 }

@@ -4,118 +4,78 @@ import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
 import { stripe } from "@/lib/payments/stripe/config";
 import { createOrRetrieveCustomer } from "@/lib/payments/stripe/utils";
+import { LIVE_STATUSES } from "@/lib/payments/stripe/plans";
 import { prisma } from "@/lib/prisma";
 import { auditLogger, AuditEventType } from "@/lib/security/audit-logger";
 import { getClientIdentifier } from "@/lib/security/rate-limiter";
 
-export const createCheckoutSession = async (planId: string) => {
+/** Start Stripe Checkout for one price of a plan (monthly or yearly). Adds the plan's trial when the user has never had one. */
+export const createCheckoutSession = async (planPriceId: string): Promise<{ url?: string | null; error?: string }> => {
   const requestHeaders = await headers();
   const clientIp = getClientIdentifier(requestHeaders);
-  
-  try {
-    const session = await auth.api.getSession({
-      headers: requestHeaders,
-    });
 
+  try {
+    const session = await auth.api.getSession({ headers: requestHeaders });
     if (!session?.user) {
-      auditLogger.logSecurity(
-        AuditEventType.UNAUTHORIZED_ACCESS_ATTEMPT,
-        "Unauthorized checkout session attempt",
-        {
-          ipAddress: clientIp,
-          metadata: { planId },
-        }
-      );
+      auditLogger.logSecurity(AuditEventType.UNAUTHORIZED_ACCESS_ATTEMPT, "Unauthorized checkout session attempt", {
+        ipAddress: clientIp,
+        metadata: { planPriceId },
+      });
       return { error: "Authentication required" };
     }
+    if (!planPriceId || typeof planPriceId !== "string") return { error: "Invalid plan" };
 
-    // Validate plan ID format
-    if (!planId || typeof planId !== "string") {
-      return { error: "Invalid plan" };
-    }
-
-    const plan = await prisma.plan.findUnique({
-      where: { id: planId },
-    });
-
-    if (!plan || !plan.isActive) {
-      auditLogger.logPayment(
-        AuditEventType.CHECKOUT_SESSION_FAILED,
-        "failure",
-        "Invalid or inactive plan",
-        {
-          userId: session.user.id,
-          email: session.user.email,
-          ipAddress: clientIp,
-          metadata: { planId, planFound: !!plan, planActive: plan?.isActive },
-        }
-      );
+    const planPrice = await prisma.planPrice.findUnique({ where: { id: planPriceId }, include: { plan: true } });
+    if (!planPrice || !planPrice.isActive || !planPrice.plan.isActive || planPrice.plan.isFree) {
+      auditLogger.logPayment(AuditEventType.CHECKOUT_SESSION_FAILED, "failure", "Invalid or inactive plan", {
+        userId: session.user.id,
+        ipAddress: clientIp,
+        metadata: { planPriceId, found: !!planPrice },
+      });
       return { error: "Plan not available" };
     }
+    const { plan } = planPrice;
 
-    const customerId = await createOrRetrieveCustomer(
-      session.user.id,
-      session.user.email
-    );
+    // One live subscription per user: a second one would double charge. Changing plan happens on the billing page.
+    const live = await prisma.subscription.findFirst({ where: { userId: session.user.id, status: { in: LIVE_STATUSES } } });
+    if (live) return { error: "You already have a subscription. Change your plan from the billing page." };
 
-    // Create idempotency key for Stripe API call
-    const idempotencyKey = `checkout_${session.user.id}_${planId}_${Date.now()}`;
+    const user = await prisma.user.findUnique({ where: { id: session.user.id }, select: { trialUsedAt: true } });
+    const trialDays = plan.trialDays > 0 && !user?.trialUsedAt ? plan.trialDays : 0;
+
+    const customerId = await createOrRetrieveCustomer(session.user.id, session.user.email);
+    const metadata = { userId: session.user.id, planId: plan.id, planPriceId: planPrice.id };
 
     const checkoutSession = await stripe.checkout.sessions.create(
       {
         customer: customerId,
         mode: "subscription",
         payment_method_types: ["card"],
-        line_items: [
-          {
-            price: plan.stripePriceId,
-            quantity: 1,
-          },
-        ],
+        payment_method_collection: "always", // a card is required even for a free trial
+        line_items: [{ price: planPrice.stripePriceId, quantity: 1 }],
+        subscription_data: { metadata, ...(trialDays ? { trial_period_days: trialDays } : {}) },
         success_url: `${process.env.NEXT_PUBLIC_APP_URL}/payment/success?session_id={CHECKOUT_SESSION_ID}`,
         cancel_url: `${process.env.NEXT_PUBLIC_APP_URL}/payment/cancel?from=checkout`,
-        metadata: {
-          userId: session.user.id,
-          planId: plan.id,
-        },
+        metadata,
       },
-      {
-        idempotencyKey,
-      }
+      // same user + price within a minute (double click) gets the same session back
+      { idempotencyKey: `checkout_${session.user.id}_${planPrice.id}_${trialDays}_${Math.floor(Date.now() / 60_000)}` },
     );
 
-    auditLogger.logPayment(
-      AuditEventType.CHECKOUT_SESSION_CREATED,
-      "success",
-      "Checkout session created successfully",
-      {
-        userId: session.user.id,
-        email: session.user.email,
-        ipAddress: clientIp,
-        resourceId: checkoutSession.id,
-        metadata: {
-          planId: plan.id,
-          planName: plan.name,
-          amount: plan.amount,
-          currency: plan.currency,
-        },
-      }
-    );
-
+    auditLogger.logPayment(AuditEventType.CHECKOUT_SESSION_CREATED, "success", "Checkout session created", {
+      userId: session.user.id,
+      email: session.user.email,
+      ipAddress: clientIp,
+      resourceId: checkoutSession.id,
+      metadata: { plan: plan.slug, interval: planPrice.interval, amount: planPrice.amount, trialDays },
+    });
     return { url: checkoutSession.url };
   } catch (error) {
-    auditLogger.logPayment(
-      AuditEventType.CHECKOUT_SESSION_FAILED,
-      "failure",
-      "Failed to create checkout session",
-      {
-        ipAddress: clientIp,
-        error: error instanceof Error ? error : new Error(String(error)),
-        metadata: { planId },
-      }
-    );
-    
-    // Return generic error message to client
+    auditLogger.logPayment(AuditEventType.CHECKOUT_SESSION_FAILED, "failure", "Failed to create checkout session", {
+      ipAddress: clientIp,
+      error: error instanceof Error ? error : new Error(String(error)),
+      metadata: { planPriceId },
+    });
     return { error: "Unable to process request" };
   }
 };

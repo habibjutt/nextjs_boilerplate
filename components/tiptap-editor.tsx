@@ -37,6 +37,8 @@ import {
   IconFileCode,
 } from '@tabler/icons-react';
 import { useCallback, useEffect, useState } from 'react';
+import { toast } from 'sonner';
+import { pickImage, uploadImage, UploadError } from '@/lib/upload-client';
 
 interface TiptapEditorProps {
   content: string;
@@ -73,10 +75,22 @@ const cleanEmptyParagraphs = (html: string): string => {
 };
 
 const MenuBar = ({ editor, showSource, onToggleSource }: MenuBarProps) => {
-  const addImage = useCallback(() => {
-    const url = window.prompt('Enter image URL:');
-    if (url && editor) {
-      editor.chain().focus().setImage({ src: url }).run();
+  const addImage = useCallback(async () => {
+    if (!editor) return;
+    const file = await pickImage();
+    if (!file) return;
+    try {
+      const src = await uploadImage(file, 'inline');
+      const alt = window.prompt('Describe the image (alt text):') || '';
+      editor.chain().focus().setImage({ src, alt }).run();
+    } catch (e) {
+      // Storage not configured (no S3_* in .env): fall back to pasting an image URL
+      if (e instanceof UploadError && e.status === 503) {
+        const url = window.prompt('Image storage is not configured. Enter image URL:');
+        if (url) editor.chain().focus().setImage({ src: url }).run();
+      } else {
+        toast.error(e instanceof Error ? e.message : 'Image upload failed');
+      }
     }
   }, [editor]);
 

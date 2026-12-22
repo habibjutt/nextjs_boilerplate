@@ -6,6 +6,7 @@ import { prisma } from "./prisma";
 import { EmailService } from "./email-service";
 import { appConfig } from "./config";
 import { closeBilling, eraseEmailKeyedData, getDeletionBlockers } from "./privacy";
+import { deleteByUrl } from "./storage";
 import { auditLogger, AuditEventType } from "./security/audit-logger";
 
 // Reverse proxies (Traefik/Coolify/nginx) in front of the app: better-auth only trusts a multi-hop
@@ -193,6 +194,7 @@ export const auth = betterAuth({
         }
       },
       afterDelete: async (user) => {
+        await deleteByUrl(user.image); // profile picture in S3 is personal data too
         await eraseEmailKeyedData(user.email).catch((e) => console.error("❌ [Auth] Failed to erase email-keyed data:", e));
         auditLogger.logSecurity(AuditEventType.ACCOUNT_DELETED, "Account deleted", { userId: user.id });
         await new EmailService()

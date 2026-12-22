@@ -62,6 +62,7 @@ Add these in Coolify under Environment Variables (both build + runtime):
 | `SMTP_SECURE` | `true` | For email |
 | `EMAIL_FROM` | `noreply@example.com` | For email |
 | `CRON_SECRET` | `openssl rand -hex 32` | For the daily cleanup job |
+| `S3_BUCKET` / `S3_ACCESS_KEY_ID` / `S3_SECRET_ACCESS_KEY` | from your S3-compatible provider | For image uploads (blog, profile pictures). Also `S3_REGION`, `S3_ENDPOINT`, `S3_PUBLIC_URL`, see `.env.example` |
 | `STRIPE_SECRET_KEY` | `sk_test_...` | For payments |
 | `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | `pk_test_...` | For payments |
 | `STRIPE_WEBHOOK_SECRET` | `whsec_...` | For payments |

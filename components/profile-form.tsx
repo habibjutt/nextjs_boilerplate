@@ -10,6 +10,8 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { z } from "zod";
 import { isValidPhoneNumber, type Value } from "react-phone-number-input";
 import { Mail } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { pickImage, uploadImage } from "@/lib/upload-client";
 
 const profileSchema = z.object({
   name: z.string().min(2, "Name must be at least 2 characters"),
@@ -43,7 +45,10 @@ interface ProfileFormProps {
 }
 
 export function ProfileForm({ user }: ProfileFormProps) {
+  const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
+  const [image, setImage] = useState(user.image);
+  const [isUploading, setIsUploading] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formData, setFormData] = useState({
     name: user.name || "",
@@ -63,6 +68,22 @@ export function ProfileForm({ user }: ProfileFormProps) {
       .join("")
       .toUpperCase()
       .slice(0, 2);
+  };
+
+  // The upload route also saves the new picture on the user, so no form submit is needed
+  const handleAvatarUpload = async () => {
+    const file = await pickImage();
+    if (!file) return;
+    setIsUploading(true);
+    try {
+      setImage(await uploadImage(file, "avatar"));
+      toast.success("Profile picture updated");
+      router.refresh(); // header and sidebar read the picture from the session
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Failed to upload picture");
+    } finally {
+      setIsUploading(false);
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -166,7 +187,7 @@ export function ProfileForm({ user }: ProfileFormProps) {
     <form onSubmit={handleSubmit} className="space-y-6">
       <div className="flex items-center gap-6 pb-6 border-b">
         <Avatar className="h-20 w-20">
-          <AvatarImage src={user.image || undefined} alt={user.name} />
+          <AvatarImage src={image || undefined} alt={user.name} />
           <AvatarFallback className="text-lg">
             {getInitials(user.name)}
           </AvatarFallback>
@@ -174,9 +195,12 @@ export function ProfileForm({ user }: ProfileFormProps) {
         <div className="flex-1">
           <h3 className="font-medium">Profile Picture</h3>
           <p className="text-sm text-muted-foreground">
-            Upload a new profile picture (coming soon)
+            JPEG, PNG or WebP, up to 4 MB
           </p>
         </div>
+        <Button type="button" variant="outline" size="sm" onClick={handleAvatarUpload} disabled={isUploading}>
+          {isUploading ? "Uploading..." : "Upload picture"}
+        </Button>
       </div>
 
       <div className="space-y-4">

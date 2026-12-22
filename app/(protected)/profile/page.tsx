@@ -8,6 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Header } from "@/components/header";
 import { Footer } from "@/components/footer";
+import { PrivacySettings } from "@/components/privacy-settings";
 import { prisma } from "@/lib/prisma";
 
 export const dynamic = 'force-dynamic';
@@ -44,9 +45,10 @@ export default async function ProfilePage() {
         </div>
 
         <Tabs defaultValue="profile" className="space-y-6">
-          <TabsList className="grid w-full grid-cols-2">
+          <TabsList className="grid w-full grid-cols-3">
             <TabsTrigger value="profile">Profile</TabsTrigger>
             <TabsTrigger value="security">Security</TabsTrigger>
+            <TabsTrigger value="privacy">Privacy</TabsTrigger>
           </TabsList>
 
           <TabsContent value="profile" className="space-y-6">
@@ -81,6 +83,10 @@ export default async function ProfilePage() {
             {process.env.NEXT_PUBLIC_ENABLE_TWO_FACTOR !== "false" && (
               <TwoFactorSettings />
             )}
+          </TabsContent>
+
+          <TabsContent value="privacy" className="space-y-6">
+            <PrivacySettings userId={session!.user.id} />
           </TabsContent>
         </Tabs>
       </div>

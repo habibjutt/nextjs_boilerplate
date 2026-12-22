@@ -71,6 +71,7 @@
 | **Email & Password** | Secure signup/login with email verification |
 | **OAuth** | One-click Google & GitHub social login |
 | **Two-Factor Auth (2FA)** | TOTP-based 2FA with QR code setup |
+| **Account deletion & data export** | Self-service delete (password + emailed link, cancels Stripe, erases email-keyed data) and JSON export at `/api/user/export` |
 | **OTP Verification** | Email-based one-time password verification |
 | **Session Management** | Secure sessions with automatic token refresh |
 | **Password Recovery** | Forgot password & reset password flow |

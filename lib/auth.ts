@@ -1,10 +1,12 @@
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
-import { createAuthMiddleware } from "better-auth/api";
+import { APIError, createAuthMiddleware, getSessionFromCtx } from "better-auth/api";
 import { emailOTP, twoFactor } from "better-auth/plugins";
 import { prisma } from "./prisma";
 import { EmailService } from "./email-service";
 import { appConfig } from "./config";
+import { closeBilling, eraseEmailKeyedData, getDeletionBlockers } from "./privacy";
+import { auditLogger, AuditEventType } from "./security/audit-logger";
 
 // Reverse proxies (Traefik/Coolify/nginx) in front of the app: better-auth only trusts a multi-hop
 // X-Forwarded-For chain when the proxies are listed here. Defaults to private/Docker ranges.
@@ -108,6 +110,14 @@ export const auth = betterAuth({
     // user (and its password) is deleted so whoever completes verification owns the password they chose.
     // Prevents pre-hijacking where an attacker pre-registers a victim's email with their own password.
     before: createAuthMiddleware(async (ctx) => {
+      // Refuse deletion requests that could never complete, before any confirmation email goes out
+      if (ctx.path === "/delete-user") {
+        const session = await getSessionFromCtx(ctx);
+        if (!session) return;
+        const [reason] = await getDeletionBlockers(session.user.id);
+        if (reason) throw new APIError("BAD_REQUEST", { message: reason });
+        return;
+      }
       if (ctx.path !== "/sign-up/email") return;
       const email = typeof ctx.body?.email === "string" ? ctx.body.email.toLowerCase() : null;
       if (!email) return;
@@ -159,6 +169,37 @@ export const auth = betterAuth({
     autoSignInAfterVerification: true,
   },
   user: {
+    // Deleting an account always needs the emailed confirmation link (+ the password when the user has one)
+    deleteUser: {
+      enabled: true,
+      deleteTokenExpiresIn: 60 * 60, // 1 hour
+      sendDeleteAccountVerification: async ({ user, url }) => {
+        auditLogger.logSecurity(AuditEventType.ACCOUNT_DELETION_REQUESTED, "Account deletion requested", { userId: user.id });
+        await new EmailService().sendEmail({
+          type: "delete_account_confirmation",
+          recipients: [user.email],
+          data: { recipientEmail: user.email, recipientName: user.name, confirmUrl: url, expiryMinutes: 60 },
+        });
+      },
+      // Runs right before the user row is removed. Throwing aborts the deletion, so billing is never left dangling.
+      beforeDelete: async (user) => {
+        const [reason] = await getDeletionBlockers(user.id);
+        if (reason) throw new APIError("BAD_REQUEST", { message: reason });
+        try {
+          await closeBilling(user.id);
+        } catch (e) {
+          console.error("❌ [Auth] Could not cancel Stripe subscription before deletion:", e);
+          throw new APIError("INTERNAL_SERVER_ERROR", { message: "Could not cancel your subscription. Please try again or contact support." });
+        }
+      },
+      afterDelete: async (user) => {
+        await eraseEmailKeyedData(user.email).catch((e) => console.error("❌ [Auth] Failed to erase email-keyed data:", e));
+        auditLogger.logSecurity(AuditEventType.ACCOUNT_DELETED, "Account deleted", { userId: user.id });
+        await new EmailService()
+          .sendEmail({ type: "account_deleted", recipients: [user.email], data: { recipientEmail: user.email, recipientName: user.name } })
+          .catch((e) => console.error("❌ [Auth] Failed to send account-deleted email:", e));
+      },
+    },
     additionalFields: {
       phone: {
         type: 'string',

@@ -7,6 +7,7 @@ import {
   IconShield,
   IconSettings,
   IconArticle,
+  IconListDetails,
   type Icon,
 } from "@tabler/icons-react"
 
@@ -30,6 +31,7 @@ const iconMap: Record<string, Icon> = {
   blogs: IconArticle,
   accessControl: IconShield,
   settings: IconSettings,
+  logs: IconListDetails,
 }
 
 const navMainData: Array<{
@@ -90,6 +92,11 @@ const navMainData: Array<{
         url: "/permissions",
       },
     ],
+  },
+  {
+    title: "Audit Logs",
+    url: "/logs",
+    iconKey: "logs",
   },
   {
     title: "Settings",

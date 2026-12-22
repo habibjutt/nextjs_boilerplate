@@ -31,7 +31,11 @@ const rl = readline.createInterface({
   output: process.stdout
 });
 
-function question(query: string): Promise<string> {
+// Non-interactive mode (Docker/CI): ADMIN_NAME, ADMIN_EMAIL, ADMIN_PASSWORD skip the prompts
+const nonInteractive = !!(process.env.ADMIN_EMAIL && process.env.ADMIN_PASSWORD);
+
+function question(query: string, preset?: string): Promise<string> {
+  if (nonInteractive && preset !== undefined) return Promise.resolve(preset);
   return new Promise((resolve) => {
     rl.question(query, resolve);
   });
@@ -43,9 +47,9 @@ async function createAdminUser() {
 
   try {
     // Get user input
-    const name = await question('Enter admin name: ');
-    const email = await question('Enter admin email: ');
-    const password = await question('Enter admin password: ');
+    const name = await question('Enter admin name: ', process.env.ADMIN_NAME || 'Admin');
+    const email = await question('Enter admin email: ', process.env.ADMIN_EMAIL);
+    const password = await question('Enter admin password: ', process.env.ADMIN_PASSWORD);
 
     if (!name || !email || !password) {
       console.error('\n❌ All fields are required!');
@@ -60,7 +64,7 @@ async function createAdminUser() {
     if (existingUser) {
       console.error('\n❌ User with this email already exists!');
       
-      const update = await question('\nDo you want to make this user an admin with full permissions? (yes/no): ');
+      const update = await question('\nDo you want to make this user an admin with full permissions? (yes/no): ', 'yes');
       if (update.toLowerCase() === 'yes' || update.toLowerCase() === 'y') {
         // Get or create Super Admin role
         const superAdminRole = await getOrCreateSuperAdminRole();
@@ -134,7 +138,7 @@ async function createAdminUser() {
 
 async function getOrCreateSuperAdminRole() {
   // Define all resources and actions
-  const resources = ['user', 'role', 'permission', 'setting'];
+  const resources = ['user', 'role', 'permission', 'setting', 'blog'];
   const actions = ['create', 'read', 'update', 'delete'];
 
   // Check if Super Admin role exists

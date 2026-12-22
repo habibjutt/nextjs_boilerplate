@@ -3,9 +3,14 @@ import { prisma } from "@/lib/prisma"
 import { Header } from "@/components/header"
 import { Footer } from "@/components/footer"
 import { formatDistanceToNow } from "date-fns"
+import { headers } from "next/headers"
+import { auth } from "@/lib/auth"
+import { isUserAdmin } from "@/lib/auth-utils"
 import { buildMetadata } from "@/lib/seo"
 
 export const dynamic = 'force-dynamic'
+
+const PAGE_SIZE = 12
 
 export const metadata = buildMetadata({
   title: "Blog — Latest Articles & Updates",
@@ -14,25 +19,38 @@ export const metadata = buildMetadata({
   keywords: ["blog", "articles", "SaaS", "web development", "tutorials", "updates"],
 })
 
-export default async function BlogPage() {
-  const posts = await prisma.blog.findMany({
-    where: { published: true },
-    orderBy: { createdAt: "desc" },
-    select: {
-      id: true,
-      title: true,
-      slug: true,
-      excerpt: true,
-      createdAt: true,
-      author: {
-        select: { name: true },
+export default async function BlogPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string }>
+}) {
+  const page = Math.max(parseInt((await searchParams).page || "1") || 1, 1)
+  const where = { published: true }
+  const [total, posts, session] = await Promise.all([
+    prisma.blog.count({ where }),
+    prisma.blog.findMany({
+      where,
+      orderBy: [{ publishedAt: { sort: "desc", nulls: "last" } }, { createdAt: "desc" }],
+      skip: (page - 1) * PAGE_SIZE,
+      take: PAGE_SIZE,
+      select: {
+        id: true,
+        title: true,
+        slug: true,
+        excerpt: true,
+        createdAt: true,
+        publishedAt: true,
+        author: { select: { name: true } },
       },
-    },
-  })
+    }),
+    auth.api.getSession({ headers: await headers() }),
+  ])
+  const isAdmin = await isUserAdmin(session?.user?.id)
+  const pages = Math.max(Math.ceil(total / PAGE_SIZE), 1)
 
   return (
     <div className="flex min-h-screen flex-col">
-      <Header />
+      <Header user={session?.user} isAdmin={isAdmin} />
       <main className="flex-1 container mx-auto px-4 py-12">
         <div className="mb-10">
           <h1 className="text-4xl font-bold tracking-tight">Blog</h1>
@@ -54,7 +72,9 @@ export default async function BlogPage() {
                   <div className="flex items-center gap-2 text-xs text-muted-foreground mb-3">
                     {post.author?.name && <span>{post.author.name}</span>}
                     <span>·</span>
-                    <time>{formatDistanceToNow(new Date(post.createdAt), { addSuffix: true })}</time>
+                    <time dateTime={(post.publishedAt ?? post.createdAt).toISOString()}>
+                      {formatDistanceToNow(post.publishedAt ?? post.createdAt, { addSuffix: true })}
+                    </time>
                   </div>
                   <h2 className="text-xl font-semibold mb-2 group-hover:text-primary transition-colors">
                     <Link href={`/blog/${post.slug}`}>{post.title}</Link>
@@ -72,6 +92,14 @@ export default async function BlogPage() {
               </article>
             ))}
           </div>
+        )}
+
+        {pages > 1 && (
+          <nav aria-label="Pagination" className="mt-10 flex items-center justify-between text-sm">
+            {page > 1 ? <Link className="text-primary hover:underline" href={`/blog?page=${page - 1}`}>← Newer</Link> : <span />}
+            <span className="text-muted-foreground">Page {page} of {pages}</span>
+            {page < pages ? <Link className="text-primary hover:underline" href={`/blog?page=${page + 1}`}>Older →</Link> : <span />}
+          </nav>
         )}
       </main>
       <Footer />

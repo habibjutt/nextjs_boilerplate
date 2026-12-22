@@ -14,7 +14,11 @@
     "sync:subscriptions": "tsx scripts/sync-subscriptions.ts",
     "sync:auto": "tsx scripts/auto-sync-subscriptions.ts",
     "setup:blog-permissions": "tsx scripts/create-blog-permissions.ts",
-    "studio": "npx prisma studio"
+    "studio": "npx prisma studio",
+    "docker:up": "docker compose up -d --build",
+    "docker:dev": "docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build",
+    "docker:down": "docker compose down",
+    "docker:logs": "docker compose logs -f app"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
@@ -42,6 +46,7 @@
     "@radix-ui/react-toggle-group": "^1.1.11",
     "@radix-ui/react-tooltip": "^1.2.8",
     "@tabler/icons-react": "^3.36.1",
+    "@tailwindcss/typography": "^0.5.20",
     "@tanstack/react-table": "^8.21.3",
     "@tiptap/extension-image": "^3.19.0",
     "@tiptap/extension-link": "^3.19.0",

@@ -14,7 +14,7 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
-import { signOut } from "@/lib/auth-client";
+import { signOut, useSession } from "@/lib/auth-client";
 import { toast } from "sonner";
 import { User, CreditCard, LogOut, LayoutDashboard, Menu, X } from "lucide-react";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -28,7 +28,10 @@ interface HeaderProps {
   isAdmin?: boolean;
 }
 
-export function Header({ user, isAdmin }: HeaderProps) {
+export function Header({ user: userProp, isAdmin }: HeaderProps) {
+  // Pages that cannot read the session on the server (404, error boundary) pass no user: fall back to the client session
+  const { data: session } = useSession();
+  const user = userProp === undefined ? session?.user : userProp;
   const router = useRouter();
   const pathname = usePathname();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);

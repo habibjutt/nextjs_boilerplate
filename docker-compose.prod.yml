@@ -1,0 +1,28 @@
+# VPS / Coolify with an EXTERNAL Postgres (no db container). DATABASE_URL must be provided.
+#   docker compose -f docker-compose.prod.yml up -d --build
+name: ${PROJECT_NAME:-nextjs-boilerplate}
+
+services:
+  app:
+    build:
+      context: .
+      args:
+        NEXT_PUBLIC_APP_NAME: ${NEXT_PUBLIC_APP_NAME:-SaaS App}
+        NEXT_PUBLIC_APP_DESCRIPTION: ${NEXT_PUBLIC_APP_DESCRIPTION:-A production-ready SaaS boilerplate}
+        NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:?Set NEXT_PUBLIC_APP_URL}
+        NEXT_PUBLIC_ENABLE_TWO_FACTOR: ${NEXT_PUBLIC_ENABLE_TWO_FACTOR:-true}
+        NEXT_PUBLIC_ENABLE_EMAIL_VERIFICATION: ${NEXT_PUBLIC_ENABLE_EMAIL_VERIFICATION:-true}
+        NEXT_PUBLIC_ENABLE_STRIPE: ${NEXT_PUBLIC_ENABLE_STRIPE:-}
+        NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: ${NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY:-}
+        NEXT_PUBLIC_POSTHOG_KEY: ${NEXT_PUBLIC_POSTHOG_KEY:-}
+        NEXT_PUBLIC_POSTHOG_HOST: ${NEXT_PUBLIC_POSTHOG_HOST:-}
+        NEXT_PUBLIC_GA_MEASUREMENT_ID: ${NEXT_PUBLIC_GA_MEASUREMENT_ID:-}
+    image: ${PROJECT_NAME:-nextjs-boilerplate}-app
+    container_name: ${PROJECT_NAME:-nextjs-boilerplate}-app
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL to your Postgres}
+    ports:
+      - "${APP_PORT:-3000}:3000"

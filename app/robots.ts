@@ -1,13 +1,18 @@
 import type { MetadataRoute } from "next";
+import { appConfig } from "@/lib/config";
 
 export default function robots(): MetadataRoute.Robots {
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+  const baseUrl = appConfig.url;
   return {
     rules: [
       {
         userAgent: "*",
         allow: "/",
-        disallow: ["/api/", "/(protected)/"],
+        // Route groups like (protected) are not in the URL, so list the real private paths
+        disallow: [
+          "/api/", "/dashboard", "/billing", "/profile", "/payment", "/users", "/roles",
+          "/permissions", "/settings", "/blogs", "/organizations", "/account", "/logs",
+        ],
       },
     ],
     sitemap: `${baseUrl}/sitemap.xml`,

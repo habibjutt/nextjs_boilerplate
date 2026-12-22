@@ -320,3 +320,11 @@ model EmailChangeRequest {
   @@index([userId])
   @@index([token])
 }
+
+// Rate limit counters. Used by better-auth (database storage) and lib/security/rate-limiter.ts
+model RateLimit {
+  id          String @id @default(cuid())
+  key         String @unique
+  count       Int
+  lastRequest BigInt // epoch ms
+}

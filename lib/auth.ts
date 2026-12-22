@@ -1,15 +1,46 @@
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
+import { createAuthMiddleware } from "better-auth/api";
 import { emailOTP, twoFactor } from "better-auth/plugins";
 import { prisma } from "./prisma";
 import { EmailService } from "./email-service";
 import { appConfig } from "./config";
 
+// Reverse proxies (Traefik/Coolify/nginx) in front of the app: better-auth only trusts a multi-hop
+// X-Forwarded-For chain when the proxies are listed here. Defaults to private/Docker ranges.
+const trustedProxies = (
+  process.env.TRUSTED_PROXIES || "127.0.0.1,::1,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16"
+)
+  .split(",")
+  .map((p) => p.trim())
+  .filter(Boolean);
+
+// Per-IP limits as [window seconds, max requests]
+const rule = (window: number, max: number) => ({ window, max });
+
 const isTwoFactorEnabled = process.env.NEXT_PUBLIC_ENABLE_TWO_FACTOR !== "false";
+// Email verification is on by default. Turn it off ("false") only for local dev without an email provider.
 const isEmailVerificationEnabled = process.env.NEXT_PUBLIC_ENABLE_EMAIL_VERIFICATION !== "false";
+
+// "Continue with Google" is enabled only when both keys are present
+const googleEnabled = !!(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
 
 // Track newly created users who need a welcome email after verification
 const pendingWelcomeEmails = new Set<string>();
+
+async function sendWelcomeEmail(user: { email: string; name?: string | null }) {
+  const name = user.name || user.email.split("@")[0];
+  try {
+    await new EmailService().sendEmail({
+      type: "welcome",
+      recipients: [user.email],
+      data: { recipientEmail: user.email, recipientName: name, userName: name },
+      subject: `Welcome to ${appConfig.name}! 🎉`,
+    });
+  } catch (error) {
+    console.error("❌ [Auth] Failed to send welcome email:", error);
+  }
+}
 
 export const auth = betterAuth({
   database: prismaAdapter(prisma, {
@@ -22,6 +53,9 @@ export const auth = betterAuth({
         after: async (user) => {
           if (!user.emailVerified) {
             pendingWelcomeEmails.add(user.id);
+          } else {
+            // Created already verified (Google sign-up): welcome right away
+            await sendWelcomeEmail(user);
           }
         },
       },
@@ -30,30 +64,72 @@ export const auth = betterAuth({
           if (!user.emailVerified || !pendingWelcomeEmails.has(user.id)) return;
 
           pendingWelcomeEmails.delete(user.id);
-          const emailService = new EmailService();
-
-          try {
-            await emailService.sendEmail({
-              type: 'welcome',
-              recipients: [user.email],
-              data: {
-                recipientEmail: user.email,
-                recipientName: user.name || user.email.split('@')[0],
-                userName: user.name || user.email.split('@')[0],
-              },
-              subject: `Welcome to ${appConfig.name}! 🎉`,
-            });
-          } catch (error) {
-            console.error('❌ [Auth] Failed to send welcome email:', error);
-          }
+          await sendWelcomeEmail(user);
         },
       },
     },
+    account: {
+      create: {
+        // Anti pre-hijacking: someone may have registered a victim's email with a password of their own
+        // (never verified). If the real owner later links Google, wipe that password login and its sessions.
+        after: async (account) => {
+          if (account.providerId === "credential") return;
+          const owner = await prisma.user.findUnique({
+            where: { id: account.userId },
+            select: { emailVerified: true },
+          });
+          if (!owner || owner.emailVerified) return;
+          await prisma.$transaction([
+            prisma.account.deleteMany({ where: { userId: account.userId, providerId: "credential" } }),
+            prisma.session.deleteMany({ where: { userId: account.userId } }),
+          ]);
+        },
+      },
+    },
+  },
+  account: {
+    // Google emails are verified: sign-in with Google links to (and verifies) an existing same-email account
+    accountLinking: { enabled: true, trustedProviders: ["google"], requireLocalEmailVerified: false },
+  },
+  ...(googleEnabled
+    ? {
+        socialProviders: {
+          google: {
+            clientId: process.env.GOOGLE_CLIENT_ID as string,
+            clientSecret: process.env.GOOGLE_CLIENT_SECRET as string,
+          },
+        },
+      }
+    : {}),
+  // OAuth failures land on /login?error=<code> instead of the raw better-auth error page
+  onAPIError: { errorURL: "/login" },
+  hooks: {
+    // Re-signing up with an email whose earlier sign-up was never verified starts over: the stale unverified
+    // user (and its password) is deleted so whoever completes verification owns the password they chose.
+    // Prevents pre-hijacking where an attacker pre-registers a victim's email with their own password.
+    before: createAuthMiddleware(async (ctx) => {
+      if (ctx.path !== "/sign-up/email") return;
+      const email = typeof ctx.body?.email === "string" ? ctx.body.email.toLowerCase() : null;
+      if (!email) return;
+      await prisma.user.deleteMany({ where: { email, emailVerified: false } });
+    }),
   },
   emailAndPassword: {
     enabled: true,
     minPasswordLength: 8,
     requireEmailVerification: isEmailVerificationEnabled,
+    // Sign-up with an email that already exists returns the same generic response as a new sign-up
+    // (no account enumeration). The real owner is told by email instead.
+    onExistingUserSignUp: async ({ user }) => {
+      // Unverified accounts are removed before sign-up (see hooks.before), so this is always a verified user
+      await new EmailService()
+        .sendEmail({
+          type: "account_exists",
+          recipients: [user.email],
+          data: { recipientEmail: user.email, recipientName: user.name },
+        })
+        .catch((e) => console.error("❌ [Auth] Failed to send account-exists email:", e));
+    },
     sendResetPassword: async ({ user, url }) => {
       const emailService = new EmailService();
       
@@ -77,7 +153,10 @@ export const auth = betterAuth({
   },
   emailVerification: {
     sendOnSignUp: isEmailVerificationEnabled,
-    autoSignInAfterVerification: !isEmailVerificationEnabled,
+    // Unverified user signs in with the right password -> a fresh code is emailed, API returns EMAIL_NOT_VERIFIED
+    sendOnSignIn: isEmailVerificationEnabled,
+    // Entering the correct code logs the user in (no second trip to the login page)
+    autoSignInAfterVerification: true,
   },
   user: {
     additionalFields: {
@@ -103,6 +182,36 @@ export const auth = betterAuth({
     updateAge: 60 * 60 * 24, // 1 day (every 1 day the session expiration is updated)
   },
   secret: process.env.BETTER_AUTH_SECRET,
+  // Shared across instances/restarts (Postgres "RateLimit" table); also enabled outside production
+  rateLimit: {
+    enabled: true,
+    storage: "database",
+    window: 60,
+    max: 100,
+    customRules: {
+      "/sign-in/email": rule(60, 10),
+      "/sign-up/email": rule(60, 5),
+      "/request-password-reset": rule(300, 3),
+      "/forget-password": rule(300, 3),
+      "/reset-password": rule(300, 5),
+      "/send-verification-email": rule(60, 3),
+      "/verify-email": rule(60, 10),
+      "/change-email": rule(300, 3),
+      "/email-otp/send-verification-otp": rule(60, 3),
+      "/email-otp/request-password-reset": rule(300, 3),
+      "/email-otp/reset-password": rule(300, 5),
+      "/email-otp/verify-email": rule(60, 5),
+      "/email-otp/check-verification-otp": rule(60, 5),
+      "/sign-in/email-otp": rule(60, 5),
+      "/two-factor/verify-totp": rule(60, 5),
+      "/two-factor/verify-otp": rule(60, 5),
+      "/two-factor/verify-backup-code": rule(60, 5),
+      "/two-factor/send-otp": rule(60, 3),
+    },
+  },
+  advanced: {
+    ipAddress: { trustedProxies },
+  },
   trustedOrigins: [
     process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000",
   ],

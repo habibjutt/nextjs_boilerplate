@@ -3,9 +3,10 @@
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 import { headers } from 'next/headers';
-import nodemailer from 'nodemailer';
+import { sendMail } from '@/lib/email-provider';
 import { getContactFormTemplate } from '@/lib/email-templates/contact-form-template';
 import { appConfig } from '@/lib/config';
+import { getClientIdentifier, rateLimit } from '@/lib/security/rate-limiter';
 
 const contactSchema = z.object({
   fullName: z.string().min(2, 'Name must be at least 2 characters'),
@@ -29,10 +30,14 @@ export async function submitContact(
 
   // Capture the submitter's IP for spam / audit purposes
   const headersList = await headers();
-  const ipAddress =
-    headersList.get('x-forwarded-for')?.split(',')[0]?.trim() ||
-    headersList.get('x-real-ip') ||
-    null;
+  const clientIp = getClientIdentifier(headersList);
+  const ipAddress = clientIp === 'unknown' ? null : clientIp;
+
+  // 5 submissions per 10 minutes per IP
+  const limited = await rateLimit(`contact:${clientIp}`, { limit: 5, windowSeconds: 600 });
+  if (!limited.success) {
+    return { error: 'Too many messages. Please try again later.' };
+  }
 
   try {
     // Persist the submission before attempting to send email
@@ -55,16 +60,6 @@ export async function submitContact(
       const toEmail = adminEmailSetting?.value || appConfig.emailFrom;
 
       if (toEmail) {
-        const transporter = nodemailer.createTransport({
-          host: process.env.SMTP_HOST,
-          port: parseInt(process.env.SMTP_PORT || '587'),
-          secure: process.env.SMTP_SECURE === 'true',
-          auth: {
-            user: process.env.SMTP_USER,
-            pass: process.env.SMTP_PASSWORD,
-          },
-        });
-
         const htmlContent = getContactFormTemplate({
           fullName,
           email,
@@ -72,8 +67,7 @@ export async function submitContact(
           message,
         });
 
-        await transporter.sendMail({
-          from: appConfig.emailFrom,
+        await sendMail({
           to: toEmail,
           replyTo: email,
           subject: `New Contact Form Inquiry from ${fullName} — ${appConfig.name}`,

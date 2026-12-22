@@ -107,7 +107,9 @@
 
 | Feature | Description |
 |---------|-------------|
-| **Transactional Email** | Nodemailer with SMTP support |
+| **Transactional Email** | Pick the provider from `.env`: `EMAIL_PROVIDER=smtp` (Nodemailer), `resend` (Resend API) or `none` |
+| **Email verification** | 6-digit code emailed at sign-up; required before sign-in (unverified users are sent back to `/verify-email`) |
+| **Sign in with Google** | Appears on `/login` and `/signup` once `GOOGLE_CLIENT_ID` + `GOOGLE_CLIENT_SECRET` are set |
 | **11 Email Templates** | Beautiful HTML templates for every event |
 | **Welcome Email** | Sent after email verification |
 | **OTP Email** | Verification codes with branded templates |
@@ -257,14 +259,16 @@ cp .env.example .env
 | `STRIPE_SECRET_KEY` | ✅ | Stripe secret key (`sk_test_...`) |
 | `STRIPE_WEBHOOK_SECRET` | ✅ | Webhook signing secret (`whsec_...`) |
 | `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | ✅ | Publishable key (`pk_test_...`) |
-| **Email / SMTP** | | |
-| `SMTP_HOST` | ✅ | SMTP server host |
-| `SMTP_PORT` | ✅ | SMTP port (usually `587`) |
-| `SMTP_USER` | ✅ | SMTP username |
-| `SMTP_PASSWORD` | ✅ | SMTP password |
+| **Email** | | |
+| `EMAIL_PROVIDER` | ❌ | `smtp`, `resend` or `none` (auto-detected from `RESEND_API_KEY` / `SMTP_HOST` when unset) |
+| `RESEND_API_KEY` | ❌ | Resend API key (when `EMAIL_PROVIDER=resend`) |
+| `SMTP_HOST` | smtp | SMTP server host |
+| `SMTP_PORT` | smtp | SMTP port (usually `587`) |
+| `SMTP_USER` | smtp | SMTP username (empty for Mailpit) |
+| `SMTP_PASSWORD` | smtp | SMTP password |
 | `EMAIL_FROM` | ✅ | Sender email address |
 | **OAuth (optional)** | | |
-| `GOOGLE_CLIENT_ID` | ❌ | Google OAuth client ID |
+| `GOOGLE_CLIENT_ID` | ❌ | Google OAuth client ID. Redirect URI to register: `<APP_URL>/api/auth/callback/google` |
 | `GOOGLE_CLIENT_SECRET` | ❌ | Google OAuth client secret |
 | `GITHUB_CLIENT_ID` | ❌ | GitHub OAuth client ID |
 | `GITHUB_CLIENT_SECRET` | ❌ | GitHub OAuth client secret |
@@ -374,10 +378,21 @@ The fastest way to deploy:
 
 ### 🐳 Docker
 
+The whole stack (app + Postgres) runs in containers named after `PROJECT_NAME`
+(`<name>-app`, `<name>-db`, volume `<name>-pgdata`), so a colleague only needs Docker:
+
 ```bash
-docker build -t my-saas-app .
-docker run -p 3000:3000 --env-file .env my-saas-app
+cp .env.example .env      # the ONE env file (also used by `npm run dev`); set POSTGRES_PASSWORD, BETTER_AUTH_SECRET, ADMIN_*
+docker compose up -d --build     # or: npm run docker:up
+# -> http://localhost:3000   (migrations + first admin are applied on container start)
+
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build   # hot-reload dev (npm run docker:dev)
+docker compose logs -f app       # npm run docker:logs
+docker compose down              # stop (data kept)   |   docker compose down -v  # stop AND delete the database
 ```
+
+For a new product, change `PROJECT_NAME` / `POSTGRES_DB` in `.env`. On a VPS/Coolify with an external
+Postgres use `docker-compose.prod.yml` or the Dockerfile build pack (see `docs/DEPLOYMENT.md`).
 
 ### 🔧 Self-Hosted
 

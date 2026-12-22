@@ -2,6 +2,22 @@
 
 Deploy this SaaS boilerplate to Coolify (or any Docker-based host).
 
+## Docker Compose (local team setup / VPS)
+
+| File | Purpose |
+|---|---|
+| `docker-compose.yml` | App + Postgres. Containers `<PROJECT_NAME>-app` / `<PROJECT_NAME>-db`, volume `<PROJECT_NAME>-pgdata` |
+| `docker-compose.dev.yml` | Overlay: bind-mounts the source and runs `next dev` (hot reload) |
+| `docker-compose.prod.yml` | App only, external Postgres via `DATABASE_URL` (VPS / Coolify compose build pack) |
+
+```bash
+cp .env.example .env && docker compose up -d --build
+```
+
+On every container start the entrypoint runs `prisma migrate deploy`; if `ADMIN_EMAIL` and `ADMIN_PASSWORD`
+are set it also creates/promotes that user to Super Admin (idempotent). Remove those two variables after
+the first run in production. `NEXT_PUBLIC_*` values are baked in at **build** time (see issue #199).
+
 ## Prerequisites
 
 - Server with 4GB+ RAM (add swap if needed)
@@ -36,12 +52,16 @@ Add these in Coolify under Environment Variables (both build + runtime):
 | `NEXT_PUBLIC_APP_NAME` | `My SaaS` | Yes |
 | `NEXT_PUBLIC_APP_URL` | `https://app.example.com` | Yes |
 | `NEXT_PUBLIC_APP_DESCRIPTION` | `Your app description` | No |
-| `SMTP_HOST` | `mail.example.com` | For email |
+| `EMAIL_PROVIDER` | `smtp` / `resend` | For email (sign-up verification needs it) |
+| `RESEND_API_KEY` | `re_...` | With `resend` |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | from Google Cloud Console | For Google sign-in (redirect URI: `https://app.example.com/api/auth/callback/google`) |
+| `SMTP_HOST` | `mail.example.com` | With `smtp` |
 | `SMTP_PORT` | `465` | For email |
 | `SMTP_USER` | `noreply@example.com` | For email |
 | `SMTP_PASSWORD` | `your-password` | For email |
 | `SMTP_SECURE` | `true` | For email |
-| `SMTP_FROM_EMAIL` | `noreply@example.com` | For email |
+| `EMAIL_FROM` | `noreply@example.com` | For email |
+| `CRON_SECRET` | `openssl rand -hex 32` | For the daily cleanup job |
 | `STRIPE_SECRET_KEY` | `sk_test_...` | For payments |
 | `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | `pk_test_...` | For payments |
 | `STRIPE_WEBHOOK_SECRET` | `whsec_...` | For payments |
@@ -54,7 +74,7 @@ Add these in Coolify under Environment Variables (both build + runtime):
 Click **Redeploy**. The Dockerfile handles everything:
 - Installs dependencies
 - Generates Prisma client
-- Runs database migrations
+- Runs database migrations on container start (entrypoint), not at build time
 - Builds the Next.js app
 
 ### 5. Post-Deploy Setup
@@ -62,8 +82,9 @@ Click **Redeploy**. The Dockerfile handles everything:
 Open the container terminal in Coolify and run:
 
 ```bash
-# Create admin account (interactive prompts)
+# Create admin account (interactive prompts) - or set ADMIN_EMAIL/ADMIN_PASSWORD env vars and redeploy
 npx tsx scripts/create-admin.ts
+npx tsx scripts/create-blog-permissions.ts
 
 # Seed pricing plans
 npx tsx scripts/seed-plans.ts
@@ -90,5 +111,24 @@ echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
 |---|---|
 | Build OOM killed | Add swap + set `NODE_OPTIONS` |
 | Static page generation fails | Pages querying DB at build time need `export const dynamic = 'force-dynamic'` |
-| Pre-deploy command fails | Leave pre-deployment empty; migrations run during Docker build |
+| Pre-deploy command fails | Leave pre-deployment empty; migrations run in the container entrypoint |
 | Scripts fail with missing module | Verify `lib/` and `scripts/` are not in `.dockerignore` |
+
+
+## Scheduled cleanup
+
+Rate-limit rows, expired verification codes and sessions, abandoned (never verified) sign-ups older than 7 days
+and audit logs older than `LOG_RETENTION_DAYS` (90) are removed by one endpoint. Set `CRON_SECRET`, then call it
+once a day. In Coolify add a *Scheduled Task* on the app, or use any cron:
+
+```bash
+curl -fsS -X POST -H "Authorization: Bearer $CRON_SECRET" https://app.example.com/api/cron/cleanup
+```
+
+The endpoint returns 404 while `CRON_SECRET` is unset.
+
+## Stripe emails and invoices
+
+Failed renewals (`invoice.payment_failed`) email the customer a link to `/billing`; invoices and PDF receipts are
+listed on the same page. Enable the *Customer portal* in the Stripe dashboard (Settings → Billing → Customer portal)
+so "Payment method & invoices" works.

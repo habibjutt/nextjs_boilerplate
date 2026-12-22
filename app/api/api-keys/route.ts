@@ -16,7 +16,7 @@ export async function GET() {
   const session = await auth.api.getSession({ headers: headersList })
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
 
-  const rateLimit = listRateLimiter(`api-key-list:${session.user.id}`)
+  const rateLimit = await listRateLimiter(`api-key-list:${session.user.id}`)
   if (!rateLimit.allowed) {
     auditLogger.logSecurity(
       AuditEventType.RATE_LIMIT_EXCEEDED,
@@ -33,7 +33,7 @@ export async function GET() {
         headers: {
           "X-RateLimit-Remaining": rateLimit.remaining.toString(),
           "X-RateLimit-Reset": rateLimit.resetAt.toString(),
-          "Retry-After": Math.ceil(rateLimit.resetAt / 1000).toString(),
+          "Retry-After": Math.max(Math.ceil((rateLimit.resetAt - Date.now()) / 1000), 1).toString(),
         },
       }
     )
@@ -61,7 +61,7 @@ export async function POST(request: NextRequest) {
   const session = await auth.api.getSession({ headers: headersList })
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
 
-  const rateLimit = createRateLimiter(`api-key-create:${session.user.id}`)
+  const rateLimit = await createRateLimiter(`api-key-create:${session.user.id}`)
   if (!rateLimit.allowed) {
     auditLogger.logSecurity(
       AuditEventType.RATE_LIMIT_EXCEEDED,
@@ -78,7 +78,7 @@ export async function POST(request: NextRequest) {
         headers: {
           "X-RateLimit-Remaining": rateLimit.remaining.toString(),
           "X-RateLimit-Reset": rateLimit.resetAt.toString(),
-          "Retry-After": Math.ceil(rateLimit.resetAt / 1000).toString(),
+          "Retry-After": Math.max(Math.ceil((rateLimit.resetAt - Date.now()) / 1000), 1).toString(),
         },
       }
     )
@@ -126,7 +126,7 @@ export async function DELETE(request: NextRequest) {
   const session = await auth.api.getSession({ headers: headersList })
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
 
-  const rateLimit = deleteRateLimiter(`api-key-delete:${session.user.id}`)
+  const rateLimit = await deleteRateLimiter(`api-key-delete:${session.user.id}`)
   if (!rateLimit.allowed) {
     auditLogger.logSecurity(
       AuditEventType.RATE_LIMIT_EXCEEDED,
@@ -143,7 +143,7 @@ export async function DELETE(request: NextRequest) {
         headers: {
           "X-RateLimit-Remaining": rateLimit.remaining.toString(),
           "X-RateLimit-Reset": rateLimit.resetAt.toString(),
-          "Retry-After": Math.ceil(rateLimit.resetAt / 1000).toString(),
+          "Retry-After": Math.max(Math.ceil((rateLimit.resetAt - Date.now()) / 1000), 1).toString(),
         },
       }
     )

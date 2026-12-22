@@ -1,6 +1,7 @@
 "use client"
 
 import Link from "next/link"
+import { usePathname } from "next/navigation"
 import { type Icon } from "@tabler/icons-react"
 
 import {
@@ -34,6 +35,9 @@ export function NavMain({
     }[]
   }[]
 }) {
+  const pathname = usePathname()
+  const isIn = (url: string) => pathname === url || pathname.startsWith(url + "/")
+
   return (
     <SidebarGroup>
       <SidebarGroupLabel>Navigation</SidebarGroupLabel>
@@ -43,14 +47,17 @@ export function NavMain({
             <Collapsible
               key={item.title}
               asChild
-              defaultOpen={false}
+              defaultOpen={!!item.items?.some((s) => isIn(s.url))}
               className="group/collapsible"
             >
               <SidebarMenuItem>
                 {item.items && item.items.length > 0 ? (
                   <>
                     <CollapsibleTrigger asChild>
-                      <SidebarMenuButton tooltip={item.title}>
+                      <SidebarMenuButton
+                        tooltip={item.title}
+                        isActive={!!item.items?.some((s) => pathname === s.url)}
+                      >
                         {item.icon && <item.icon />}
                         <span>{item.title}</span>
                         <IconChevronRight className="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
@@ -60,7 +67,7 @@ export function NavMain({
                       <SidebarMenuSub>
                         {item.items.map((subItem) => (
                           <SidebarMenuSubItem key={subItem.title}>
-                            <SidebarMenuSubButton asChild>
+                            <SidebarMenuSubButton asChild isActive={pathname === subItem.url}>
                               <Link href={subItem.url}>
                                 <span>{subItem.title}</span>
                               </Link>
@@ -71,7 +78,7 @@ export function NavMain({
                     </CollapsibleContent>
                   </>
                 ) : (
-                  <SidebarMenuButton tooltip={item.title} asChild>
+                  <SidebarMenuButton tooltip={item.title} asChild isActive={isIn(item.url)}>
                     <Link href={item.url}>
                       {item.icon && <item.icon />}
                       <span>{item.title}</span>

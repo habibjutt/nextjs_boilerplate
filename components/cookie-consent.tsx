@@ -39,7 +39,7 @@ export function CookieConsent() {
               We use cookies
             </p>
             <p id="cookie-consent-desc" className="text-sm text-muted-foreground">
-              We use cookies to improve your experience. By continuing, you agree to our{"+"}
+              We use cookies to improve your experience. By continuing, you agree to our{" "}
               <Link href="/privacy" className="underline underline-offset-4 hover:text-foreground">
                 Privacy Policy
               </Link>
@@ -52,14 +52,12 @@ export function CookieConsent() {
             variant="outline"
             size="sm"
             onClick={handleDecline}
-            aria-label="Decline non-essential cookies"
           >
             Decline
           </Button>
           <Button
             size="sm"
             onClick={handleAccept}
-            aria-label="Accept all cookies"
           >
             Accept
           </Button>

@@ -118,7 +118,7 @@ export const getBaseEmailTemplate = (content: string): string => {
           <p>${appDescription}</p>
           <div class="social-links">
             <a href="${appConfig.url}">Website</a> |
-            <a href="mailto:${process.env.SMTP_FROM_EMAIL || 'support@example.com'}">Contact Us</a>
+            <a href="mailto:${appConfig.supportEmail}">Contact Us</a>
           </div>
           <p style="font-size: 12px; color: #868e96; margin-top: 15px;">
             This is an automated email. Please do not reply to this message.

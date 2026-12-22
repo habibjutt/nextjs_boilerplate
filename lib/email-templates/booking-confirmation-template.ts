@@ -65,7 +65,7 @@ export const getBookingConfirmationTemplate = (data: BookingConfirmationEmailDat
     <a href="${appConfig.url}/bookings/${bookingId}" class="button">View Booking Details</a>
 
     <p style="margin-top: 30px;">
-      If you have any questions, feel free to contact us at <a href="mailto:${process.env.SMTP_FROM_EMAIL || 'support@example.com'}">${process.env.SMTP_FROM_EMAIL || 'support@example.com'}</a>
+      If you have any questions, feel free to contact us at <a href="mailto:${appConfig.supportEmail}">${appConfig.supportEmail}</a>
     </p>
     
     <p style="margin-top: 30px;">

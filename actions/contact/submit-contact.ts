@@ -52,7 +52,7 @@ export async function submitContact(
       const adminEmailSetting = await prisma.setting.findUnique({
         where: { key: 'email' },
       });
-      const toEmail = adminEmailSetting?.value || process.env.SMTP_FROM_EMAIL;
+      const toEmail = adminEmailSetting?.value || appConfig.emailFrom;
 
       if (toEmail) {
         const transporter = nodemailer.createTransport({
@@ -73,7 +73,7 @@ export async function submitContact(
         });
 
         await transporter.sendMail({
-          from: process.env.SMTP_FROM_EMAIL,
+          from: appConfig.emailFrom,
           to: toEmail,
           replyTo: email,
           subject: `New Contact Form Inquiry from ${fullName} — ${appConfig.name}`,

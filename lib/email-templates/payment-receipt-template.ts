@@ -48,7 +48,7 @@ export const getPaymentReceiptTemplate = (data: PaymentReceiptEmailData): string
 
     <p style="margin-top: 30px;">
       If you have any questions about this payment, please contact us at 
-      <a href="mailto:${process.env.SMTP_FROM_EMAIL || 'support@example.com'}" style="color: #3b82f6;">${process.env.SMTP_FROM_EMAIL || 'support@example.com'}</a> 
+      <a href="mailto:${appConfig.supportEmail}" style="color: #3b82f6;">${appConfig.supportEmail}</a> 
       and include your transaction ID.
     </p>
     

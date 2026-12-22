@@ -18,6 +18,15 @@ const trustedProxies = (
   .map((p) => p.trim())
   .filter(Boolean);
 
+// The secret in .env.example is public. Refuse to run production with it (sessions could be forged).
+if (
+  process.env.NODE_ENV === "production" &&
+  process.env.NEXT_PHASE !== "phase-production-build" &&
+  /^your-secret-key|change-?me/i.test(process.env.BETTER_AUTH_SECRET ?? "")
+) {
+  throw new Error("BETTER_AUTH_SECRET is still the example value. Generate one with: openssl rand -base64 32");
+}
+
 // Per-IP limits as [window seconds, max requests]
 const rule = (window: number, max: number) => ({ window, max });
 

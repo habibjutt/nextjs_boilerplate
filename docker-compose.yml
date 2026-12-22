@@ -31,8 +31,6 @@ services:
     ports:
       - "127.0.0.1:${MAIL_UI_PORT:-8025}:8025"
       - "127.0.0.1:1025:1025"   # SMTP, so `npm run dev` on the host can send into the same inbox
-      # SMTP, so `npm run dev` on the host can send mail to the catcher
-      - "127.0.0.1:${MAIL_SMTP_PORT:-1025}:1025"
 
   app:
     build:

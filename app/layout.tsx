@@ -4,7 +4,9 @@ import { Toaster } from "@/components/ui/sonner";
 import { CookieConsent } from "@/components/cookie-consent";
 import { PostHogConsent } from "@/components/posthog-provider";
 import { ThemeProvider } from "@/components/theme-provider";
+import { SiteSettingsProvider } from "@/components/site-settings-provider";
 import { appConfig } from "@/lib/config";
+import { getSiteSettings } from "@/lib/site-settings";
 import "./globals.css";
 
 const outfit = Outfit({
@@ -22,67 +24,86 @@ const dmMono = DM_Mono({
 
 const siteUrl = appConfig.url;
 
-export const metadata: Metadata = {
-  title: {
-    default: `${appConfig.name} — Launch Your SaaS Faster`,
-    template: `%s | ${appConfig.name}`,
-  },
-  description:
-    "Ship your SaaS in days, not months. Production-ready Next.js starter with authentication, Stripe payments, admin dashboard, blog CMS, RBAC, and 50+ components.",
-  keywords: [
-    "SaaS",
-    "Next.js",
-    "boilerplate",
-    "starter kit",
-    "TypeScript",
-    "authentication",
-    "Stripe",
-    "admin dashboard",
-    "React",
-    "Tailwind CSS",
-    "Prisma",
-    "shadcn/ui",
-    "RBAC",
-  ],
-  authors: [{ name: appConfig.company.name, url: siteUrl }],
-  creator: appConfig.company.name,
-  publisher: appConfig.company.name,
-  metadataBase: new URL(siteUrl),
-  alternates: { canonical: siteUrl },
-  openGraph: {
-    type: "website",
-    locale: "en_US",
-    url: siteUrl,
-    title: `${appConfig.name} — Launch Your SaaS Faster`,
-    description:
-      "Ship your SaaS in days, not months. Production-ready Next.js starter with authentication, Stripe payments, admin dashboard, blog CMS, RBAC, and 50+ components.",
-    siteName: appConfig.name,
-    images: [{ url: `${siteUrl}/logo.svg`, width: 512, height: 512, alt: `${appConfig.name} Logo` }],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: `${appConfig.name} — Launch Your SaaS Faster`,
-    description:
-      "Ship your SaaS in days, not months. Production-ready Next.js starter with auth, Stripe, admin dashboard, blog CMS & 50+ components.",
-  },
-  robots: {
-    index: true,
-    follow: true,
-    googleBot: {
+const DEFAULT_TITLE = `${appConfig.name} — Launch Your SaaS Faster`;
+const DEFAULT_DESCRIPTION =
+  "Ship your SaaS in days, not months. Production-ready Next.js starter with authentication, Stripe payments, admin dashboard, blog CMS, RBAC, and 50+ components.";
+const DEFAULT_KEYWORDS = [
+  "SaaS",
+  "Next.js",
+  "boilerplate",
+  "starter kit",
+  "TypeScript",
+  "authentication",
+  "Stripe",
+  "admin dashboard",
+  "React",
+  "Tailwind CSS",
+  "Prisma",
+  "shadcn/ui",
+  "RBAC",
+];
+
+// Admin Settings (Meta Tags + Company Name) override these defaults when filled in.
+export async function generateMetadata(): Promise<Metadata> {
+  const s = await getSiteSettings();
+  const title = s.siteTitle || DEFAULT_TITLE;
+  const description = s.siteDescription || DEFAULT_DESCRIPTION;
+  const keywords = s.siteKeywords
+    ? s.siteKeywords.split(",").map((k) => k.trim()).filter(Boolean)
+    : DEFAULT_KEYWORDS;
+  const company = s.companyName || appConfig.company.name;
+  const image = s.ogImage
+    ? { url: s.ogImage, width: 1200, height: 630, alt: title }
+    : { url: `${siteUrl}/logo.svg`, width: 512, height: 512, alt: `${appConfig.name} Logo` };
+
+  return {
+    title: {
+      default: title,
+      template: `%s | ${appConfig.name}`,
+    },
+    description,
+    keywords,
+    authors: [{ name: company, url: siteUrl }],
+    creator: company,
+    publisher: company,
+    metadataBase: new URL(siteUrl),
+    alternates: { canonical: siteUrl },
+    openGraph: {
+      type: "website",
+      locale: "en_US",
+      url: siteUrl,
+      title,
+      description,
+      siteName: appConfig.name,
+      images: [image],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: [image.url],
+    },
+    robots: {
       index: true,
       follow: true,
-      "max-video-preview": -1,
-      "max-image-preview": "large",
-      "max-snippet": -1,
+      googleBot: {
+        index: true,
+        follow: true,
+        "max-video-preview": -1,
+        "max-image-preview": "large",
+        "max-snippet": -1,
+      },
     },
-  },
-};
+  };
+}
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const settings = await getSiteSettings();
+
   return (
     <html lang="en" suppressHydrationWarning>
       <body
@@ -94,10 +115,12 @@ export default function RootLayout({
           enableSystem
           disableTransitionOnChange
         >
-          <PostHogConsent />
-          {children}
-          <Toaster />
-          <CookieConsent />
+          <SiteSettingsProvider settings={settings}>
+            <PostHogConsent />
+            {children}
+            <Toaster />
+            <CookieConsent />
+          </SiteSettingsProvider>
         </ThemeProvider>
       </body>
     </html>

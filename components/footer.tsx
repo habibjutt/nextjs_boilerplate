@@ -1,8 +1,14 @@
+"use client";
+
 import Link from "next/link";
 import { appConfig } from "@/lib/config";
+import { useSiteSettings } from "@/components/site-settings-provider";
+import { socialLinks } from "@/lib/site-settings-shared";
 
 export function Footer() {
   const currentYear = new Date().getFullYear();
+  const settings = useSiteSettings();
+  const socials = socialLinks(settings);
 
   const footerLinks = {
     product: [
@@ -89,9 +95,26 @@ export function Footer() {
         </div>
 
         <div className="mt-10 border-t pt-6 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <p className="text-sm text-muted-foreground">
-            &copy; {currentYear} {appConfig.name}. All rights reserved.
+          <p className="text-sm text-muted-foreground whitespace-pre-line">
+            {settings.footerText ||
+              `\u00A9 ${currentYear} ${settings.companyName || appConfig.name}. All rights reserved.`}
           </p>
+          {socials.length > 0 && (
+            <ul className="flex flex-wrap items-center justify-center gap-4">
+              {socials.map(({ label, url }) => (
+                <li key={label}>
+                  <a
+                    href={url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-xs text-muted-foreground hover:text-foreground transition-colors"
+                  >
+                    {label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )}
           <p className="text-xs text-muted-foreground">
             Built with Next.js
           </p>

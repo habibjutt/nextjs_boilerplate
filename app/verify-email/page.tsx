@@ -5,9 +5,9 @@ import { Logo } from "@/components/logo"
 import { Header } from "@/components/header"
 import { Footer } from "@/components/footer"
 import { VerifyEmailForm } from "@/components/verify-email-form"
-import { buildMetadata } from "@/lib/seo"
+import { seoMeta } from "@/lib/seo"
 
-export const metadata = buildMetadata({
+export const generateMetadata = () => seoMeta({
   title: "Verify Your Email",
   description: "Enter the code we emailed you to verify your account.",
   path: "/verify-email",

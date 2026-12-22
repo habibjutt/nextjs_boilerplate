@@ -1,9 +1,9 @@
 import { ResetPasswordForm } from "@/components/reset-password-form"
 import { Header } from "@/components/header"
 import { Footer } from "@/components/footer"
-import { buildMetadata } from "@/lib/seo"
+import { seoMeta } from "@/lib/seo"
 
-export const metadata = buildMetadata({
+export const generateMetadata = () => seoMeta({
   title: "Reset Password",
   description: "Create a new password for your account.",
   path: "/reset-password",

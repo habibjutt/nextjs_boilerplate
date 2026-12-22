@@ -1,4 +1,3 @@
-import { Metadata } from "next";
 import { headers } from "next/headers";
 import { Header } from "@/components/header";
 import { Footer } from "@/components/footer";
@@ -6,9 +5,9 @@ import { appConfig } from "@/lib/config";
 import { auth } from "@/lib/auth";
 import { isUserAdmin } from "@/lib/auth-utils";
 
-import { buildMetadata } from "@/lib/seo";
+import { seoMeta } from "@/lib/seo";
 
-export const metadata: Metadata = buildMetadata({
+export const generateMetadata = () => seoMeta({
   title: `Terms of Service \u2014 ${appConfig.name}`,
   description: `Read the Terms of Service for ${appConfig.name}. Learn about our policies, user responsibilities, and service agreements.`,
   path: "/terms",

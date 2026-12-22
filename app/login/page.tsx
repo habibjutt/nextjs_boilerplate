@@ -6,9 +6,9 @@ import { Header } from "@/components/header"
 import { Footer } from "@/components/footer"
 import { LoginForm } from "@/components/login-form"
 import { appConfig } from "@/lib/config"
-import { buildMetadata } from "@/lib/seo"
+import { seoMeta } from "@/lib/seo"
 
-export const metadata = buildMetadata({
+export const generateMetadata = () => seoMeta({
   title: "Sign In",
   description: "Sign in to your account to access your dashboard, manage your subscription, and more.",
   path: "/login",

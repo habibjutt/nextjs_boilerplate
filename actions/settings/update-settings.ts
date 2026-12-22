@@ -2,9 +2,11 @@
 
 import { db } from '@/lib/db';
 import { requirePermission } from '@/lib/auth-helpers';
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, updateTag } from 'next/cache';
+import { SETTING_KEYS } from '@/lib/site-settings-shared';
+import { SETTINGS_TAG } from '@/lib/site-settings';
 
-export async function updateSettings(settings: Record<string, string> | { [key: string]: string }) {
+export async function updateSettings(settings: Record<string, string>) {
   await requirePermission("setting", "update");
 
   try {
@@ -12,45 +14,25 @@ export async function updateSettings(settings: Record<string, string> | { [key: 
       return { error: 'Invalid settings data' };
     }
 
-    // Update or create each setting
-    const operations = Object.entries(settings).map(([key, value]) => {
+    // Only the keys the Settings page owns; anything else in the payload is ignored.
+    const operations = SETTING_KEYS.filter((key) => key in settings).map((key) => {
+      const value = typeof settings[key] === 'string' ? settings[key] : '';
       return db.setting.upsert({
         where: { key },
-        update: { value: value || '' },
-        create: { key, value: value || '' },
+        update: { value },
+        create: { key, value },
       });
     });
 
     await db.$transaction(operations);
 
+    // Refresh the cached copy that the layout, footer and metadata read.
+    updateTag(SETTINGS_TAG);
     revalidatePath('/settings');
-    
+
     return { success: true, message: 'Settings updated successfully' };
   } catch (error) {
     console.error('Error updating settings:', error);
     return { error: 'Failed to update settings' };
-  }
-}
-
-export async function updateSetting(key: string, value: string) {
-  await requirePermission("settings", "update");
-
-  try {
-    if (!key) {
-      return { error: 'Setting key is required' };
-    }
-
-    await db.setting.upsert({
-      where: { key },
-      update: { value: value || '' },
-      create: { key, value: value || '' },
-    });
-
-    revalidatePath('/settings');
-    
-    return { success: true, message: 'Setting updated successfully' };
-  } catch (error) {
-    console.error(`Error updating setting ${key}:`, error);
-    return { error: 'Failed to update setting' };
   }
 }

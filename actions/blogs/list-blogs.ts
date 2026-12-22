@@ -2,6 +2,7 @@
 
 import { db } from '@/lib/db';
 import { requirePermission } from '@/lib/auth-helpers';
+import type { Prisma } from '@prisma/client';
 
 interface ListBlogsParams {
   page?: number;
@@ -25,7 +26,7 @@ export async function listBlogs(params?: ListBlogsParams) {
 
   try {
     // Build where clause based on filters
-    const where: any = {};
+    const where: Prisma.BlogWhereInput = {};
 
     if (filters.title) {
       where.title = {
@@ -92,7 +93,7 @@ export async function listBlogs(params?: ListBlogsParams) {
   } catch (error: unknown) {
     console.error(error);
     return {
-      error: 'Failed to fetch blogs: ' + String(error),
+      error: 'Failed to fetch blogs',
       blogs: [],
       pagination: { page: 1, limit: 10, total: 0, totalPages: 0 },
     };

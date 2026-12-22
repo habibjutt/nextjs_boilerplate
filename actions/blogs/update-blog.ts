@@ -2,6 +2,9 @@
 
 import { db } from '@/lib/db';
 import { requirePermission } from '@/lib/auth-helpers';
+import { blogSchema } from '@/lib/blog-validation';
+import type { Prisma } from '@prisma/client';
+import { revalidatePath } from 'next/cache';
 
 interface UpdateBlogInput {
   id: string;
@@ -18,21 +21,15 @@ export async function updateBlog(data: UpdateBlogInput) {
   // Check permission to update blogs
   await requirePermission("blog", "update");
 
-  const { 
-    id, 
-    title, 
-    slug, 
-    content, 
-    excerpt, 
-    coverImage, 
-    published,
-    tags = []
-  } = data;
-
-  // Validate required fields
-  if (!id || !title || !slug || !content) {
-    return { error: 'ID, title, slug, and content are required' };
+  const { id, published } = data;
+  if (!id) {
+    return { error: 'Blog ID is required' };
   }
+  const parsed = blogSchema.safeParse(data);
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? 'Invalid blog data' };
+  }
+  const { title, slug, content, excerpt, coverImage, tags } = parsed.data;
 
   try {
     // Check if blog exists
@@ -59,12 +56,12 @@ export async function updateBlog(data: UpdateBlogInput) {
     }
 
     // Prepare update data
-    const updateData: any = {
+    const updateData: Prisma.BlogUpdateInput = {
       title,
       slug,
       content,
-      excerpt: excerpt || null,
-      coverImage: coverImage || null,
+      excerpt: excerpt ?? null,
+      coverImage: coverImage ?? null,
       published,
       tags,
     };
@@ -80,12 +77,17 @@ export async function updateBlog(data: UpdateBlogInput) {
       data: updateData,
     });
 
+    revalidatePath('/blog');
+    revalidatePath(`/blog/${slug}`);
     return { 
       success: 'Blog updated successfully', 
       blog 
     };
   } catch (error: unknown) {
+    if ((error as { code?: string })?.code === 'P2002') {
+      return { error: 'A blog with this slug already exists' };
+    }
     console.error(error);
-    return { error: 'Failed to update blog: ' + String(error) };
+    return { error: 'Failed to update blog' };
   }
 }

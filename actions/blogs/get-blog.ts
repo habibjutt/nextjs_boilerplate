@@ -43,6 +43,6 @@ export async function getBlog(id: string) {
     return { success: true, blog };
   } catch (error: unknown) {
     console.error(error);
-    return { error: 'Failed to fetch blog: ' + String(error) };
+    return { error: 'Failed to fetch blog' };
   }
 }

@@ -1,8 +1,12 @@
 import type { MetadataRoute } from "next";
 import { prisma } from "@/lib/prisma";
+import { appConfig } from "@/lib/config";
+
+// Rendered per request so new blog posts show up without a rebuild
+export const dynamic = "force-dynamic";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+  const baseUrl = appConfig.url;
   const now = new Date();
 
   // Fetch published blog posts for dynamic sitemap entries
@@ -19,8 +23,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "weekly" as const,
       priority: 0.7,
     }));
-  } catch {
-    // Database unavailable at build time — skip blog entries
+  } catch (error) {
+    // Keep serving the static pages if the DB is down, but do not hide the failure
+    console.error("[sitemap] Failed to load blog posts:", error);
   }
 
   return [
@@ -30,12 +35,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "weekly",
       priority: 1,
     },
-    {
-      url: `${baseUrl}/blog`,
-      lastModified: now,
-      changeFrequency: "daily",
-      priority: 0.9,
-    },
+    // Only list /blog when there is something to read
+    ...(blogEntries.length
+      ? [{ url: `${baseUrl}/blog`, lastModified: now, changeFrequency: "daily" as const, priority: 0.9 }]
+      : []),
     {
       url: `${baseUrl}/signup`,
       lastModified: now,

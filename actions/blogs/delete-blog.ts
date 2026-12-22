@@ -2,6 +2,7 @@
 
 import { db } from '@/lib/db';
 import { requirePermission } from '@/lib/auth-helpers';
+import { revalidatePath } from 'next/cache';
 
 export async function deleteBlog(id: string) {
   // Check permission to delete blogs
@@ -26,9 +27,11 @@ export async function deleteBlog(id: string) {
       where: { id },
     });
 
+    revalidatePath('/blog');
+    revalidatePath(`/blog/${existingBlog.slug}`);
     return { success: 'Blog deleted successfully' };
   } catch (error: unknown) {
     console.error(error);
-    return { error: 'Failed to delete blog: ' + String(error) };
+    return { error: 'Failed to delete blog' };
   }
 }

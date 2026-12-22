@@ -1,4 +1,4 @@
-export type EmailType = 'otp' | 'reset_password' | 'payment_receipt' | 'welcome' | 'subscription_created' | 'subscription_cancelled' | 'email_change_verification' | 'email_change_notification' | 'account_exists' | 'payment_failed' | 'trial_started' | 'trial_ending' | 'plan_changed' | 'cancellation_scheduled' | 'delete_account_confirmation' | 'account_deleted';
+export type EmailType = 'otp' | 'reset_password' | 'payment_receipt' | 'welcome' | 'subscription_created' | 'subscription_cancelled' | 'email_change_verification' | 'email_change_notification' | 'account_exists' | 'payment_failed' | 'trial_started' | 'trial_ending' | 'plan_changed' | 'cancellation_scheduled' | 'delete_account_confirmation' | 'account_deleted' | 'contact_form';
 
 export interface BaseEmailData {
   recipientEmail: string;
@@ -61,14 +61,6 @@ export interface EmailChangeNotificationData extends BaseEmailData {
   newEmail: string;
 }
 
-export interface BookingUpdateEmailData {
-  recipientName?: string;
-  bookingId: string;
-  activityName: string;
-  status: string;
-  updateMessage: string;
-}
-
 export interface ContactFormEmailData {
   fullName: string;
   email: string;
@@ -76,23 +68,11 @@ export interface ContactFormEmailData {
   message: string;
 }
 
-export interface BookingConfirmationEmailData {
-  bookingId: string;
-  activityName: string;
-  bookingDate: string;
-  numberOfPeople: number;
-  totalAmount: number;
-  currency?: string;
-  customerName: string;
-  customerEmail: string;
-  customerPhone?: string;
-}
-
-export type EmailData = OTPEmailData | ResetPasswordEmailData | PaymentReceiptEmailData | WelcomeEmailData | SubscriptionEmailData | EmailChangeVerificationData | EmailChangeNotificationData | PaymentFailedEmailData | DeleteAccountEmailData;
+export type EmailData = OTPEmailData | ResetPasswordEmailData | PaymentReceiptEmailData | WelcomeEmailData | SubscriptionEmailData | EmailChangeVerificationData | EmailChangeNotificationData | PaymentFailedEmailData | DeleteAccountEmailData | ContactFormEmailData;
 
 export interface SendEmailRequest {
   type: EmailType;
   data: EmailData;
-  subject?: string;
   recipients?: string[];
+  replyTo?: string;
 }

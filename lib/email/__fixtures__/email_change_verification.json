@@ -1,0 +1,17 @@
+{
+  "data": {
+    "recipientEmail": "new@example.com",
+    "recipientName": "Jane",
+    "newEmail": "new@example.com",
+    "verificationUrl": "https://app.example.com/verify-email-change?token=xyz",
+    "expiryHours": 24
+  },
+  "subject": "Verify Your New Email Address",
+  "text": "{APP} 📧 Verify Your New Email Address Hello Jane, You requested to change your email address on {APP} to new@example.com . Please click the button below to verify this new email address: Verify New Email ⏰ This link expires in 24 hours. If you did not request this change, you can safely ignore this email. Your account email will remain unchanged. If the button doesn't work, copy and paste this link into your browser: https://app.example.com/verify-email-change?token=xyz Best regards, The {APP} Team {APP} {DESC} Website | Contact Us This is an automated email. Please do not reply to this message.",
+  "links": [
+    "https://app.example.com/verify-email-change?token=xyz",
+    "https://app.example.com/verify-email-change?token=xyz",
+    "mailto:{SUPPORT}",
+    "{URL}"
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "data": {
+    "recipientEmail": "jane@example.com",
+    "recipientName": "Jane",
+    "transactionId": "INV-0001",
+    "amount": 19,
+    "currency": "USD",
+    "paymentDate": "December 22, 2026",
+    "description": "Pro (monthly)"
+  },
+  "subject": "Payment Receipt",
+  "text": "{APP} 💳 Payment Receipt Hello Jane, Thank you for your payment. This email confirms that we have received your payment successfully. ✓ Payment Successful Your transaction has been processed successfully. Transaction ID: INV-0001 Amount Paid: 19.00 USD Payment Date: December 22, 2026 Description: Pro (monthly) 📄 Keep this receipt: Save this email for your records. You may need it for refunds, warranty claims, or accounting purposes. View All Transactions If you have any questions about this payment, please contact us at {SUPPORT} and include your transaction ID. Thank you for choosing {APP}! {APP} Team {APP} {DESC} Website | Contact Us This is an automated email. Please do not reply to this message.",
+  "links": [
+    "mailto:{SUPPORT}",
+    "mailto:{SUPPORT}",
+    "{URL}",
+    "{URL}/profile/transactions"
+  ]
+}

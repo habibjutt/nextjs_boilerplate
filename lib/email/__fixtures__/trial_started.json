@@ -1,0 +1,18 @@
+{
+  "data": {
+    "recipientEmail": "jane@example.com",
+    "recipientName": "Jane",
+    "planName": "Pro",
+    "trialDays": 14,
+    "trialEnd": "January 5, 2027",
+    "priceText": "$19.00 / month"
+  },
+  "subject": "Your free trial has started",
+  "text": "{APP} Your free trial has started Hello Jane, Welcome! Your 14 day free trial of Pro is now active. Trial ends: January 5, 2027 After the trial you will be charged $19.00 / month unless you cancel before then. Manage subscription Questions? Contact {SUPPORT} . {APP} Team {APP} {DESC} Website | Contact Us This is an automated email. Please do not reply to this message.",
+  "links": [
+    "mailto:{SUPPORT}",
+    "mailto:{SUPPORT}",
+    "{URL}",
+    "{URL}/billing"
+  ]
+}

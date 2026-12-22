@@ -1,0 +1,21 @@
+{
+  "data": {
+    "recipientEmail": "jane@example.com",
+    "recipientName": "Jane",
+    "userName": "Jane"
+  },
+  "subject": "Welcome to {APP}! 🎉",
+  "text": "{APP} 🎉 Welcome to {APP}, Jane! We're excited to have you on board! Your email has been verified and your account is ready to go. Your Account is Ready! Start exploring everything {APP} has to offer. Get Started 👤 Complete your profile — Add your details and preferences 📊 Explore your dashboard — See what's available at a glance 💰 Choose a subscription plan — Find the plan that fits your needs ⚙️ Manage settings — Configure your account preferences Go to Dashboard 💡 Pro Tip: Complete your profile to receive personalized recommendations tailored to your preferences! Need Help? Check out our contact page or reach out to our support team at {SUPPORT} . Best regards, The {APP} Team You received this email because you signed up for {APP}. If you did not create this account, please contact support . {APP} {DESC} Website | Contact Us This is an automated email. Please do not reply to this message.",
+  "links": [
+    "mailto:{SUPPORT}",
+    "mailto:{SUPPORT}",
+    "mailto:{SUPPORT}",
+    "{URL}",
+    "{URL}/contact",
+    "{URL}/dashboard",
+    "{URL}/dashboard",
+    "{URL}/pricing",
+    "{URL}/profile",
+    "{URL}/settings"
+  ]
+}

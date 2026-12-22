@@ -1,0 +1,15 @@
+{
+  "data": {
+    "recipientEmail": "jane@example.com",
+    "recipientName": "Jane",
+    "planName": "Pro",
+    "currentPeriodEnd": "January 22, 2027"
+  },
+  "subject": "Subscription Confirmed",
+  "text": "{APP} 🎉 Subscription Confirmed! Hello Jane, Thank you for subscribing! Your subscription is now active and you have full access to all features. ✓ Subscription Active Plan: Pro Next billing date: January 22, 2027 View Subscription Thank you for choosing {APP}! {APP} Team {APP} {DESC} Website | Contact Us This is an automated email. Please do not reply to this message.",
+  "links": [
+    "mailto:{SUPPORT}",
+    "{URL}",
+    "{URL}/billing"
+  ]
+}

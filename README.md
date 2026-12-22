@@ -408,6 +408,10 @@ npx prisma studio
 # → Navigate to the User table → Set isAdmin to true
 ```
 
+### Email management
+
+**Emails** in the admin panel lists every email the app sends, when it is sent and who gets it. Switch an email off, or change its wording (subject, heading and text, with `{{variables}}` such as `{{name}}`) with a live preview, a test send to yourself and a reset to the default. Login codes and security links (login code, reset password, delete account, both email change emails) are required: they are always sent. Layout, links and the code box stay in code. The list lives in `lib/email/defs/`; to add an email, add an entry there and call `EmailService.sendEmail` with its key. Run `npm run setup:email-permissions` once after deploying.
+
 ### Testing billing locally
 
 1. Put your Stripe **test** keys in `.env` and run `docker compose up -d db mail` and `npm run dev`.
@@ -422,6 +426,7 @@ npx prisma studio
 |--------|-------------|
 | `npm run setup:admin` | Create an admin user |
 | `npm run setup:plan-permissions` | Give Super Admin the permissions for the Plans screens |
+| `npm run setup:email-permissions` | Give Super Admin the permissions for the Emails screens |
 | `npm run setup:stripe-portal` | Create the Stripe billing portal configuration (card and invoices only) |
 | `npm run sync:subscriptions` | Re-sync every subscription from Stripe |
 | `npm test` | Unit tests (needs the database and Stripe test keys) |

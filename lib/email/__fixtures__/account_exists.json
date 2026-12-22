@@ -1,0 +1,14 @@
+{
+  "data": {
+    "recipientEmail": "jane@example.com",
+    "recipientName": "Jane"
+  },
+  "subject": "Sign-up attempt on your {APP} account",
+  "text": "{APP} Someone tried to sign up with your email Hi Jane, Someone just tried to create a {APP} account using this email address, but you already have one. If it was you, simply sign in. If you forgot your password, you can reset it. Sign in Reset your password If this wasn't you, you can ignore this email — your account is safe and nothing has changed. {APP} {DESC} Website | Contact Us This is an automated email. Please do not reply to this message.",
+  "links": [
+    "mailto:{SUPPORT}",
+    "{URL}",
+    "{URL}/forgot-password",
+    "{URL}/login"
+  ]
+}

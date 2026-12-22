@@ -88,6 +88,7 @@ Open the container terminal in Coolify and run:
 npx tsx scripts/create-admin.ts
 npx tsx scripts/create-blog-permissions.ts
 npx tsx scripts/create-plan-permissions.ts   # or: npm run setup:plan-permissions
+npx tsx scripts/create-email-permissions.ts  # or: npm run setup:email-permissions
 ```
 
 Then, for payments:

@@ -1,0 +1,55 @@
+# App + Postgres, both named after PROJECT_NAME so every container/volume clearly belongs to this project.
+#   cp .env.docker.example .env   (edit it)   then   docker compose up -d --build
+name: ${PROJECT_NAME:-nextjs-boilerplate}
+
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: ${PROJECT_NAME:-nextjs-boilerplate}-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env (copy .env.docker.example)}
+      POSTGRES_DB: ${POSTGRES_DB:-nextjs_boilerplate}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      # localhost only, for psql / Prisma Studio. Change DB_PORT if 5432 is taken.
+      - "127.0.0.1:${DB_PORT:-5432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build:
+      context: .
+      args:
+        NEXT_PUBLIC_APP_NAME: ${NEXT_PUBLIC_APP_NAME:-SaaS App}
+        NEXT_PUBLIC_APP_DESCRIPTION: ${NEXT_PUBLIC_APP_DESCRIPTION:-A production-ready SaaS boilerplate}
+        NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-http://localhost:3000}
+        NEXT_PUBLIC_ENABLE_TWO_FACTOR: ${NEXT_PUBLIC_ENABLE_TWO_FACTOR:-true}
+        NEXT_PUBLIC_ENABLE_EMAIL_VERIFICATION: ${NEXT_PUBLIC_ENABLE_EMAIL_VERIFICATION:-true}
+        NEXT_PUBLIC_ENABLE_STRIPE: ${NEXT_PUBLIC_ENABLE_STRIPE:-}
+        NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: ${NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY:-}
+        NEXT_PUBLIC_POSTHOG_KEY: ${NEXT_PUBLIC_POSTHOG_KEY:-}
+        NEXT_PUBLIC_POSTHOG_HOST: ${NEXT_PUBLIC_POSTHOG_HOST:-}
+        NEXT_PUBLIC_GA_MEASUREMENT_ID: ${NEXT_PUBLIC_GA_MEASUREMENT_ID:-}
+    image: ${PROJECT_NAME:-nextjs-boilerplate}-app
+    container_name: ${PROJECT_NAME:-nextjs-boilerplate}-app
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file:
+      - .env
+    environment:
+      # Always points at the compose database (overrides anything in .env)
+      DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-nextjs_boilerplate}
+    ports:
+      - "${APP_PORT:-3000}:3000"
+
+volumes:
+  pgdata:
+    name: ${PROJECT_NAME:-nextjs-boilerplate}-pgdata

@@ -374,10 +374,21 @@ The fastest way to deploy:
 
 ### 🐳 Docker
 
+The whole stack (app + Postgres) runs in containers named after `PROJECT_NAME`
+(`<name>-app`, `<name>-db`, volume `<name>-pgdata`), so a colleague only needs Docker:
+
 ```bash
-docker build -t my-saas-app .
-docker run -p 3000:3000 --env-file .env my-saas-app
+cp .env.docker.example .env      # set PROJECT_NAME, POSTGRES_PASSWORD, BETTER_AUTH_SECRET, ADMIN_*
+docker compose up -d --build     # or: npm run docker:up
+# -> http://localhost:3000   (migrations + first admin are applied on container start)
+
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build   # hot-reload dev (npm run docker:dev)
+docker compose logs -f app       # npm run docker:logs
+docker compose down              # stop (data kept)   |   docker compose down -v  # stop AND delete the database
 ```
+
+For a new product, change `PROJECT_NAME` / `POSTGRES_DB` in `.env`. On a VPS/Coolify with an external
+Postgres use `docker-compose.prod.yml` or the Dockerfile build pack (see `docs/DEPLOYMENT.md`).
 
 ### 🔧 Self-Hosted
 

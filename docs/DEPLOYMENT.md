@@ -2,6 +2,22 @@
 
 Deploy this SaaS boilerplate to Coolify (or any Docker-based host).
 
+## Docker Compose (local team setup / VPS)
+
+| File | Purpose |
+|---|---|
+| `docker-compose.yml` | App + Postgres. Containers `<PROJECT_NAME>-app` / `<PROJECT_NAME>-db`, volume `<PROJECT_NAME>-pgdata` |
+| `docker-compose.dev.yml` | Overlay: bind-mounts the source and runs `next dev` (hot reload) |
+| `docker-compose.prod.yml` | App only, external Postgres via `DATABASE_URL` (VPS / Coolify compose build pack) |
+
+```bash
+cp .env.docker.example .env && docker compose up -d --build
+```
+
+On every container start the entrypoint runs `prisma migrate deploy`; if `ADMIN_EMAIL` and `ADMIN_PASSWORD`
+are set it also creates/promotes that user to Super Admin (idempotent). Remove those two variables after
+the first run in production. `NEXT_PUBLIC_*` values are baked in at **build** time (see issue #199).
+
 ## Prerequisites
 
 - Server with 4GB+ RAM (add swap if needed)
@@ -54,7 +70,7 @@ Add these in Coolify under Environment Variables (both build + runtime):
 Click **Redeploy**. The Dockerfile handles everything:
 - Installs dependencies
 - Generates Prisma client
-- Runs database migrations
+- Runs database migrations on container start (entrypoint), not at build time
 - Builds the Next.js app
 
 ### 5. Post-Deploy Setup
@@ -62,8 +78,9 @@ Click **Redeploy**. The Dockerfile handles everything:
 Open the container terminal in Coolify and run:
 
 ```bash
-# Create admin account (interactive prompts)
+# Create admin account (interactive prompts) - or set ADMIN_EMAIL/ADMIN_PASSWORD env vars and redeploy
 npx tsx scripts/create-admin.ts
+npx tsx scripts/create-blog-permissions.ts
 
 # Seed pricing plans
 npx tsx scripts/seed-plans.ts
@@ -90,5 +107,5 @@ echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
 |---|---|
 | Build OOM killed | Add swap + set `NODE_OPTIONS` |
 | Static page generation fails | Pages querying DB at build time need `export const dynamic = 'force-dynamic'` |
-| Pre-deploy command fails | Leave pre-deployment empty; migrations run during Docker build |
+| Pre-deploy command fails | Leave pre-deployment empty; migrations run in the container entrypoint |
 | Scripts fail with missing module | Verify `lib/` and `scripts/` are not in `.dockerignore` |

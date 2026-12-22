@@ -1,0 +1,15 @@
+#!/bin/sh
+set -e
+
+echo "[entrypoint] Applying database migrations..."
+node node_modules/prisma/build/index.js migrate deploy
+
+# Optional first-run bootstrap: set ADMIN_EMAIL + ADMIN_PASSWORD (and optionally ADMIN_NAME).
+# Idempotent: an existing user with that email is promoted to Super Admin.
+if [ -n "$ADMIN_EMAIL" ] && [ -n "$ADMIN_PASSWORD" ]; then
+  echo "[entrypoint] Bootstrapping admin $ADMIN_EMAIL..."
+  node_modules/.bin/tsx scripts/create-admin.ts || echo "[entrypoint] admin bootstrap failed (continuing)"
+  node_modules/.bin/tsx scripts/create-blog-permissions.ts || echo "[entrypoint] blog permissions failed (continuing)"
+fi
+
+exec "$@"

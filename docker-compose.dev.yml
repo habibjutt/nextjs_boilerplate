@@ -1,0 +1,14 @@
+# Hot-reload overlay:  docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
+services:
+  app:
+    build:
+      target: dev
+    command: ["sh", "-c", "node node_modules/prisma/build/index.js migrate deploy && npm run dev -- -H 0.0.0.0"]
+    entrypoint: []
+    volumes:
+      - .:/app
+      - /app/node_modules   # keep the container's Linux node_modules
+      - /app/.next
+    environment:
+      WATCHPACK_POLLING: "true"   # file watching through Windows/macOS bind mounts
+      NODE_ENV: development

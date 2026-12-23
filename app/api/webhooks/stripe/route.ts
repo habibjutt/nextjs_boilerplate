@@ -8,6 +8,7 @@ import { auditLogger, AuditEventType } from "@/lib/security/audit-logger";
 import { EmailService } from "@/lib/email-service";
 import { claimEvent, completeEvent, failEvent } from "@/lib/payments/stripe/events";
 import { retrieveAndSync, type SyncResult } from "@/lib/payments/stripe/sync";
+import { recordPaymentChange } from "@/lib/payments/stripe/charges";
 import { formatDate, formatPrice } from "@/lib/payments/stripe/utils";
 
 type Synced = Extract<SyncResult, { ignored: false }>;
@@ -77,11 +78,18 @@ async function handleEvent(event: Stripe.Event) {
       return handleInvoicePaid(await freshInvoice(event));
     case "invoice.payment_failed":
       return handleInvoiceFailed(await freshInvoice(event));
+    case "charge.refunded":
+    case "charge.dispute.created":
+    case "charge.dispute.closed":
+      return handleChargeChange(event);
+    // Only sent for delayed payment methods. Checkout is card only today, so these are here for when a method is added.
+    case "checkout.session.async_payment_succeeded":
+      return handleCheckoutCompleted(event.data.object as Stripe.Checkout.Session);
+    case "checkout.session.async_payment_failed":
+      return handleAsyncPaymentFailed(event.data.object as Stripe.Checkout.Session);
     default:
-      auditLogger.logWebhook(AuditEventType.WEBHOOK_PROCESSING_ERROR, "warning", `Unhandled event type: ${event.type}`, {
-        webhookEventId: event.id,
-        stripeEventType: event.type,
-      });
+      // Not an error: the endpoint may receive more event types than we use. Acknowledge so Stripe does not retry.
+      return;
   }
 }
 
@@ -241,6 +249,25 @@ async function handleInvoicePaid(invoice: Stripe.Invoice) {
     currency: invoice.currency.toUpperCase(),
     paymentDate: formatDate(new Date()),
     description: `${synced.plan.name} (${synced.planPrice.interval === "year" ? "yearly" : "monthly"})`,
+  });
+}
+
+async function handleChargeChange(event: Stripe.Event) {
+  const payment = await recordPaymentChange(event);
+  if (!payment) return; // a charge we never stored (not from a subscription invoice)
+  const dispute = event.type.startsWith("charge.dispute");
+  auditLogger.logPayment(
+    dispute ? AuditEventType.PAYMENT_DISPUTED : AuditEventType.PAYMENT_REFUNDED,
+    dispute && payment.status !== "succeeded" ? "warning" : "success",
+    `Payment marked ${payment.status}`,
+    { userId: payment.userId, resourceId: payment.stripePaymentId, metadata: { status: payment.status, eventType: event.type } },
+  );
+}
+
+async function handleAsyncPaymentFailed(session: Stripe.Checkout.Session) {
+  auditLogger.logPayment(AuditEventType.CHECKOUT_SESSION_FAILED, "failure", "Delayed payment for a checkout failed", {
+    userId: session.metadata?.userId,
+    resourceId: session.id,
   });
 }
 

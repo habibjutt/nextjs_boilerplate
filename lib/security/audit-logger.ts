@@ -17,6 +17,8 @@ export enum AuditEventType {
   PAYMENT_SUCCEEDED = "payment_succeeded",
   PAYMENT_FAILED = "payment_failed",
   PAYMENT_VALIDATION_FAILED = "payment_validation_failed",
+  PAYMENT_REFUNDED = "payment_refunded",
+  PAYMENT_DISPUTED = "payment_disputed",
   BILLING_PORTAL_ACCESSED = "billing_portal_accessed",
   PLAN_CREATED = "plan_created",
   PLAN_UPDATED = "plan_updated",

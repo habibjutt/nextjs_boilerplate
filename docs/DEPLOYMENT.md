@@ -93,7 +93,7 @@ npx tsx scripts/create-email-permissions.ts  # or: npm run setup:email-permissio
 
 Then, for payments:
 
-1. In Stripe, add a webhook endpoint `https://<your-domain>/api/webhooks/stripe` with these events: `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `customer.subscription.trial_will_end`, `invoice.payment_succeeded`, `invoice.payment_failed`. Put its signing secret in `STRIPE_WEBHOOK_SECRET`.
+1. In Stripe, add a webhook endpoint `https://<your-domain>/api/webhooks/stripe` with these events: `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `customer.subscription.trial_will_end`, `invoice.payment_succeeded`, `invoice.payment_failed`, `charge.refunded`, `charge.dispute.created`, `charge.dispute.closed`. Put its signing secret in `STRIPE_WEBHOOK_SECRET`.
 2. Sign in as admin, open **Plans** and create your plans (name, monthly and yearly price in USD, trial days, features). Stripe products and prices are created for you. There is no seed script.
 3. Optional: `npm run setup:stripe-portal` and set `STRIPE_PORTAL_CONFIGURATION_ID`.
 

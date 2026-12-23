@@ -256,6 +256,8 @@ cp .env.example .env
 | `STRIPE_WEBHOOK_SECRET` | ✅ | Webhook signing secret (`whsec_...`) |
 | `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | ✅ | Publishable key (`pk_test_...`) |
 | `STRIPE_PORTAL_CONFIGURATION_ID` | ❌ | Billing portal configuration from `npm run setup:stripe-portal` (keeps a shared account's default portal untouched) |
+| **Contact form captcha** | | |
+| `TURNSTILE_SITE_KEY` / `TURNSTILE_SECRET_KEY` | ❌ | Cloudflare Turnstile keys. Set both to add a captcha to the contact form. Unset = no captcha. Read at runtime, no rebuild needed |
 | **Email** | | |
 | `EMAIL_PROVIDER` | ❌ | `smtp`, `resend` or `none` (auto-detected from `RESEND_API_KEY` / `SMTP_HOST` when unset) |
 | `RESEND_API_KEY` | ❌ | Resend API key (when `EMAIL_PROVIDER=resend`) |
@@ -415,10 +417,14 @@ npx prisma studio
 ### Testing billing locally
 
 1. Put your Stripe **test** keys in `.env` and run `docker compose up -d db mail` and `npm run dev`.
-2. Forward webhooks: `stripe listen --forward-to localhost:3000/api/webhooks/stripe --events checkout.session.completed,customer.subscription.created,customer.subscription.updated,customer.subscription.deleted,customer.subscription.trial_will_end,invoice.payment_succeeded,invoice.payment_failed`. Copy the `whsec_...` it prints into `STRIPE_WEBHOOK_SECRET` and restart the dev server.
+2. Forward webhooks: `stripe listen --forward-to localhost:3000/api/webhooks/stripe --events checkout.session.completed,customer.subscription.created,customer.subscription.updated,customer.subscription.deleted,customer.subscription.trial_will_end,invoice.payment_succeeded,invoice.payment_failed,charge.refunded,charge.dispute.created,charge.dispute.closed`. Copy the `whsec_...` it prints into `STRIPE_WEBHOOK_SECRET` and restart the dev server.
 3. Sign in as admin, open **Plans** and create two plans (for example Pro with a trial and a higher Max).
 4. `npm run test:billing` runs the whole life of a subscription in about 6 minutes, with Stripe test clocks standing in for time: trial, first charge, renewal, upgrade, downgrade, cancel, resume, failed renewal, declined card and webhook replays. It checks the database and the emails in Mailpit (`http://localhost:8025`) and cleans up after itself. If the Stripe account is shared with another project, run `npm run setup:stripe-portal` and set `STRIPE_PORTAL_CONFIGURATION_ID` so the default portal is not touched.
 5. In the browser, test cards: `4242 4242 4242 4242` pays, `4000 0000 0000 0002` is declined, `4000 0025 0000 3155` asks for 3D Secure.
+
+Webhook events: refunds and disputes (`charge.refunded`, `charge.dispute.created`, `charge.dispute.closed`) set the status of the stored payment (`refunded`, `partially_refunded`, `disputed`, `dispute_lost`) and write an audit log line. The subscription is not touched: Stripe keeps billing it, and you decide in the Stripe dashboard. Other event types sent to the endpoint are acknowledged and ignored.
+
+**Stripe API version.** The code is written for API version `2025-02-24.acacia`, pinned in `lib/payments/stripe/config.ts`. Your webhook endpoint can use a newer version: invoices are re-read through the pinned version, and subscriptions through the API. When you upgrade the `stripe` package or the pinned version, re-check that the subscription period dates (`current_period_start` and `current_period_end`) are still on the subscription. Newer versions move them to the subscription items. `npm run test:billing` catches this.
 
 ### Available CLI Scripts
 
@@ -430,6 +436,7 @@ npx prisma studio
 | `npm run setup:stripe-portal` | Create the Stripe billing portal configuration (card and invoices only) |
 | `npm run sync:subscriptions` | Re-sync every subscription from Stripe |
 | `npm test` | Unit tests (needs the database and Stripe test keys) |
+| `npm run test:routes` | Live check that private pages send visitors to login and back (needs the app running; `PW_CHANNEL=chrome` uses your installed Chrome) |
 | `npm run test:billing` | End to end billing proof on Stripe test clocks (see below) |
 | `npm run test:email -- you@example.com` | Live check of the SMTP / Resend switch: sends one real email through Resend (set `RESEND_TEST_FROM` to a verified domain address) |
 | `npm run setup:blog-permissions` | Set up blog-related permissions |
@@ -443,6 +450,7 @@ This boilerplate takes security seriously:
 
 - 🛡 **Security Headers** — CSP, HSTS, X-Frame-Options, X-Content-Type-Options
 - 🚦 **Rate Limiting** — IP-based rate limiting on all auth and API endpoints
+- 🤖 **Captcha** — Optional Cloudflare Turnstile on the contact form, plus a rate limit
 - 🔑 **RBAC** — Fine-grained role-based access control
 - 📋 **Audit Logging** — Track payments, security events, and user actions
 - 🔒 **Session Management** — Secure cookie-based sessions with auto-refresh

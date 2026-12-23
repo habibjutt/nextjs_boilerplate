@@ -1,6 +1,6 @@
 import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
-import { redirect } from "next/navigation";
+import { redirectToLogin } from "@/lib/auth-utils";
 import type { Metadata } from "next";
 
 // Private pages must never be indexed
@@ -16,7 +16,7 @@ export default async function ProtectedLayout({
   });
 
   if (!session) {
-    redirect("/login");
+    return redirectToLogin();
   }
 
   return <>{children}</>;

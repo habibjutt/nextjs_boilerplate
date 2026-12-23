@@ -41,8 +41,9 @@ export function LoginForm({
   className,
   googleEnabled = false,
   oauthError,
+  callbackUrl,
   ...props
-}: React.ComponentProps<"div"> & { googleEnabled?: boolean; oauthError?: string }) {
+}: React.ComponentProps<"div"> & { googleEnabled?: boolean; oauthError?: string; callbackUrl?: string }) {
   const router = useRouter()
   const [isLoading, setIsLoading] = useState(false)
   const [errors, setErrors] = useState<Record<string, string>>({})
@@ -106,8 +107,7 @@ export function LoginForm({
       }
 
       toast.success("Logged in successfully!")
-      const redirectUrl = await getRedirectUrl()
-      router.push(redirectUrl)
+      router.push(callbackUrl ?? (await getRedirectUrl()))
     } catch (error: any) {
       toast.error(error.message || "Failed to login")
       setIsLoading(false)
@@ -125,8 +125,7 @@ export function LoginForm({
         return
       }
       toast.success("Logged in successfully!")
-      const redirectUrl = await getRedirectUrl()
-      router.push(redirectUrl)
+      router.push(callbackUrl ?? (await getRedirectUrl()))
     } catch (error: any) {
       toast.error(error.message || "Failed to verify code")
       setIsLoading(false)
@@ -199,7 +198,7 @@ export function LoginForm({
         <CardContent>
           {googleEnabled && (
             <div className="mb-6 flex flex-col gap-4">
-              <GoogleButton label="Continue with Google" />
+              <GoogleButton label="Continue with Google" callbackUrl={callbackUrl} />
               <OrDivider />
             </div>
           )}

@@ -7,14 +7,14 @@ import { signIn } from "@/lib/auth-client"
 
 // One button for both sign-in and sign-up: Google creates the account on first use.
 // Render it only when the server reports Google is configured (GOOGLE_CLIENT_ID/SECRET).
-export function GoogleButton({ label = "Continue with Google" }: { label?: string }) {
+export function GoogleButton({ label = "Continue with Google", callbackUrl }: { label?: string; callbackUrl?: string }) {
   const [isLoading, setIsLoading] = useState(false)
 
   async function handleClick() {
     setIsLoading(true)
     const { error } = await signIn.social({
       provider: "google",
-      callbackURL: "/auth/callback",
+      callbackURL: callbackUrl ? `/auth/callback?next=${encodeURIComponent(callbackUrl)}` : "/auth/callback",
       errorCallbackURL: "/login",
     })
     if (error) {

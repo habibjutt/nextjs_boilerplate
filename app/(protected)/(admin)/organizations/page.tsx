@@ -1,5 +1,5 @@
 import { headers } from "next/headers"
-import { redirect } from "next/navigation"
+import { redirectToLogin } from "@/lib/auth-utils"
 import { auth } from "@/lib/auth"
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "@/components/ui/breadcrumb"
 import { OrganizationManager } from "@/components/organization-manager"
@@ -12,7 +12,7 @@ export const metadata = {
 export default async function OrganizationsPage() {
   const headersList = await headers()
   const session = await auth.api.getSession({ headers: headersList })
-  if (!session) redirect("/login")
+  if (!session) return redirectToLogin()
 
   return (
     <div className="flex flex-1 flex-col">

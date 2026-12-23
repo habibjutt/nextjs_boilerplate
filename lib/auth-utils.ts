@@ -2,6 +2,12 @@ import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
+import { loginPath } from "@/lib/callback-url";
+
+/** Send a visitor who is not logged in to /login, remembering the page they asked for (set by proxy.ts). */
+export async function redirectToLogin(): Promise<never> {
+  redirect(loginPath((await headers()).get("x-return-to")));
+}
 
 /**
  * Check if the current user is authenticated
@@ -14,7 +20,7 @@ export async function requireAuth() {
   });
 
   if (!session) {
-    redirect("/login");
+    return redirectToLogin();
   }
 
   return session;

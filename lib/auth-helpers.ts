@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { auth } from "./auth";
+import { redirectToLogin } from "./auth-utils";
 import {
   canAccessProtectedRoutes,
   hasPermission,
@@ -16,7 +17,7 @@ export async function requireAuth(options?: { roles?: string[] }) {
   });
 
   if (!session?.user) {
-    redirect("/login");
+    return redirectToLogin();
   }
 
   // Check if user can access protected routes
@@ -46,7 +47,7 @@ export async function requirePermission(resource: string, action: string) {
   });
 
   if (!session?.user) {
-    redirect("/login");
+    return redirectToLogin();
   }
 
   const allowed = await hasPermission(session.user.id, resource, action);

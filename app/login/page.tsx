@@ -7,6 +7,7 @@ import { Footer } from "@/components/footer"
 import { LoginForm } from "@/components/login-form"
 import { appConfig } from "@/lib/config"
 import { seoMeta } from "@/lib/seo"
+import { safeCallbackUrl } from "@/lib/callback-url"
 
 export const generateMetadata = () => seoMeta({
   title: "Sign In",
@@ -19,15 +20,16 @@ export const generateMetadata = () => seoMeta({
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string }>
+  searchParams: Promise<{ error?: string; callbackUrl?: string }>
 }) {
-  const { error } = await searchParams
+  const { error, callbackUrl } = await searchParams
+  const returnTo = safeCallbackUrl(callbackUrl)
   const session = await auth.api.getSession({
     headers: await headers(),
   })
 
   if (session) {
-    redirect("/dashboard")
+    redirect(returnTo ?? "/dashboard")
   }
 
   return (
@@ -37,7 +39,7 @@ export default async function LoginPage({
         <div className="flex w-full max-w-sm flex-col gap-6">
           <h1 className="sr-only">Sign in to your account</h1>
           <Logo className="self-center" />
-          <LoginForm googleEnabled={appConfig.features.googleAuth} oauthError={error} />
+          <LoginForm googleEnabled={appConfig.features.googleAuth} oauthError={error} callbackUrl={returnTo ?? undefined} />
         </div>
       </div>
       <Footer />

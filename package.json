@@ -19,7 +19,8 @@
     "docker:dev": "docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build",
     "docker:down": "docker compose down",
     "docker:logs": "docker compose logs -f app",
-    "test": "tsx --test --test-concurrency=1 lib/entitlements/*.test.ts lib/payments/*.test.ts lib/payments/stripe/*.test.ts lib/admin/*.test.ts lib/email/*.test.ts actions/emails/*.test.ts lib/contact-schema.test.ts lib/seo.test.ts",
+    "test": "tsx --test --test-concurrency=1 lib/entitlements/*.test.ts lib/payments/*.test.ts lib/payments/stripe/*.test.ts lib/admin/*.test.ts lib/email/*.test.ts actions/emails/*.test.ts lib/contact-schema.test.ts lib/callback-url.test.ts lib/turnstile.test.ts",
+    "test:routes": "playwright test",
     "test:billing": "tsx scripts/test-billing.ts",
     "test:email": "tsx scripts/test-email-providers.ts",
     "setup:email-permissions": "tsx scripts/create-email-permissions.ts"
@@ -70,6 +71,7 @@
     "clsx": "^2.1.1",
     "date-fns": "^4.1.0",
     "isomorphic-dompurify": "^3.7.1",
+    "libphonenumber-js": "^1.13.19",
     "lucide-react": "^0.563.0",
     "next": "^16.5.3",
     "next-themes": "^0.4.6",

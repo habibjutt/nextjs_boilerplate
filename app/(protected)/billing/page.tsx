@@ -1,8 +1,7 @@
 import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
-import { redirect } from "next/navigation";
 import { getUserSubscription, getInvoices, getActivePlans } from "@/actions/payments";
-import { isUserAdmin } from "@/lib/auth-utils";
+import { isUserAdmin, redirectToLogin } from "@/lib/auth-utils";
 import { InvoicesCard } from "@/components/invoices-card";
 import BillingClient from "@/components/billing-client";
 import { Header } from "@/components/header";
@@ -20,7 +19,7 @@ export default async function BillingPage() {
   });
 
   if (!session?.user) {
-    redirect("/login");
+    return redirectToLogin();
   }
 
   const isAdmin = await isUserAdmin(session?.user?.id);

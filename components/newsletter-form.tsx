@@ -39,9 +39,9 @@ export function NewsletterForm() {
   return (
     <div className="max-w-md">
       <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2">{texts.heading}</h3>
-      {done ? (
-        <p className="text-sm text-muted-foreground" role="status">{texts.success}</p>
-      ) : (
+      {/* Always on the page, so screen readers announce the text when it appears */}
+      <p className="text-sm text-muted-foreground" role="status">{done ? texts.success : ""}</p>
+      {!done && (
         <>
           <p className="mb-3 text-sm text-muted-foreground">{texts.text}</p>
           <form onSubmit={onSubmit} className="flex gap-2">

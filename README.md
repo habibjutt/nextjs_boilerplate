@@ -112,6 +112,7 @@
 | **Plans** | Create plans and prices, Stripe products are created for you |
 | **Logs** | Audit log of payments, security events and user actions |
 | **Settings Panel** | App-wide configuration management |
+| **Feature flags** | Settings, Features tab: switch the blog, organizations, API keys and newsletter on or off without a redeploy. A `FEATURE_*` variable set to `false` keeps a feature off for good. A change reaches every instance within about a minute |
 | **Data Tables** | Sortable, filterable, paginated tables with drag-to-reorder columns |
 
 ### 📧 Email System
@@ -141,6 +142,7 @@
 | **Responsive Design** | Mobile-first layouts across all pages |
 | **Landing Page** | Hero, features, pricing, testimonials, FAQ sections |
 | **Cookie Consent** | GDPR-compliant cookie consent banner |
+| **Newsletter signup** | Email form in the footer. The switch is in Settings, Features tab, and the texts are in the Newsletter tab. Emails are stored in the `NewsletterSubscriber` table |
 | **Loading States** | Skeleton loaders and spinners throughout |
 | **Error Handling** | Custom error boundaries, 404, and error pages |
 | **Toast Notifications** | Sonner-based notification system |

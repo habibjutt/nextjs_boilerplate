@@ -5,9 +5,15 @@ import { appConfig } from "@/lib/config";
 import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 import crypto from "crypto";
+import { verifyPassword } from "better-auth/crypto";
 import { rateLimit } from "@/lib/security/rate-limiter";
 
 const EMAIL_CHANGE_TOKEN_EXPIRY_HOURS = 24;
+// A user without a password (Google only) must have signed in recently instead
+const FRESH_SESSION_MINUTES = 15;
+// Same answer whether or not the address is free, so this cannot be used to find out who has an account
+const ACCEPTED_MESSAGE =
+  "If this address can be used, we sent a verification email to it. Please check your inbox to complete the change.";
 
 export async function POST(request: Request) {
   try {
@@ -32,7 +38,7 @@ export async function POST(request: Request) {
     }
 
     const body = await request.json();
-    const { newEmail } = body;
+    const { newEmail, currentPassword } = body;
 
     if (!newEmail) {
       return NextResponse.json(
@@ -58,16 +64,28 @@ export async function POST(request: Request) {
       );
     }
 
-    // Check if email is already taken
+    // Prove it is the owner, not only someone holding a stolen session: password, or a fresh sign in without one
+    const credential = await prisma.account.findFirst({
+      where: { userId: session.user.id, providerId: "credential", password: { not: null } },
+      select: { password: true },
+    });
+    if (credential?.password) {
+      const ok = typeof currentPassword === "string" && currentPassword !== "" &&
+        (await verifyPassword({ hash: credential.password, password: currentPassword }));
+      if (!ok) {
+        return NextResponse.json({ error: "Current password is incorrect" }, { status: 403 });
+      }
+    } else if (Date.now() - new Date(session.session.createdAt).getTime() > FRESH_SESSION_MINUTES * 60 * 1000) {
+      return NextResponse.json({ error: "Please sign in again, then change your email." }, { status: 403 });
+    }
+
+    // Taken address: do nothing, but answer exactly like a success
     const existingUser = await prisma.user.findUnique({
       where: { email: normalizedEmail },
+      select: { id: true },
     });
-
     if (existingUser) {
-      return NextResponse.json(
-        { error: "This email is already in use" },
-        { status: 400 }
-      );
+      return NextResponse.json({ success: true, message: ACCEPTED_MESSAGE });
     }
 
     // Invalidate any previous pending requests for this user
@@ -118,11 +136,7 @@ export async function POST(request: Request) {
       },
     });
 
-    return NextResponse.json({
-      success: true,
-      message:
-        "A verification email has been sent to your new email address. Please check your inbox to complete the change.",
-    });
+    return NextResponse.json({ success: true, message: ACCEPTED_MESSAGE });
   } catch (error) {
     console.error("Email change request error:", error);
     return NextResponse.json(

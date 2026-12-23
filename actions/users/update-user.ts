@@ -111,6 +111,14 @@ export async function updateAdmin(data: UpdateAdminInput) {
       data: updateData,
     });
 
+    // Sessions keep their old rights for up to 7 days, so end them when the login, the rights or the email change.
+    // An admin editing their own record keeps the session they are using.
+    const revokeSessions = () =>
+      db.session.deleteMany({
+        where: { userId: id, ...(id === session.user.id ? { NOT: { token: session.session.token } } : {}) },
+      });
+    if (roleChanged || adminChanged || email !== existingAdmin.email) await revokeSessions();
+
     // Update password if provided using better-auth password hashing
     if (password && password.trim() !== '') {
       // Validate password length
@@ -139,12 +147,13 @@ export async function updateAdmin(data: UpdateAdminInput) {
           await db.account.create({
             data: {
               userId: id,
-              accountId: email,
+              accountId: id, // Better Auth only signs in a credential account whose accountId is the user id
               providerId: 'credential',
               password: hashedPassword,
             },
           });
         }
+        await revokeSessions();
       } catch (error) {
         console.error('Error updating password:', error);
         return { error: 'Failed to update password' };

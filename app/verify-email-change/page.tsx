@@ -3,75 +3,70 @@ import { Header } from "@/components/header";
 import { Footer } from "@/components/footer";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
-import { CheckCircle2, XCircle, Clock } from "lucide-react";
+import { CheckCircle2, XCircle, Clock, Mail } from "lucide-react";
+import { confirmEmailChange } from "./actions";
 
 export const dynamic = 'force-dynamic';
 
 interface VerifyEmailChangePageProps {
-  searchParams: Promise<{ token?: string }>;
+  searchParams: Promise<{ token?: string; status?: string }>;
 }
 
 type VerificationResult =
-  | { status: "success"; newEmail: string }
+  | { status: "confirm"; token: string; newEmail: string }
+  | { status: "success" }
   | { status: "expired" }
   | { status: "invalid" };
 
-const verifyToken = async (token: string): Promise<VerificationResult> => {
-  const request = await prisma.emailChangeRequest.findUnique({
-    where: { token },
-  });
-
-  if (!request) {
-    return { status: "invalid" };
-  }
-
-  if (request.expiresAt < new Date()) {
-    await prisma.emailChangeRequest.delete({ where: { id: request.id } });
-    return { status: "expired" };
-  }
-
-  // Check new email isn't taken (could have been claimed since request was made)
-  const existingUser = await prisma.user.findUnique({
-    where: { email: request.newEmail },
-  });
-
-  if (existingUser && existingUser.id !== request.userId) {
-    await prisma.emailChangeRequest.delete({ where: { id: request.id } });
-    return { status: "invalid" };
-  }
-
-  // Update user email and mark as verified
-  await prisma.user.update({
-    where: { id: request.userId },
-    data: {
-      email: request.newEmail,
-      emailVerified: true,
-    },
-  });
-
-  // Delete the request
-  await prisma.emailChangeRequest.delete({ where: { id: request.id } });
-
-  return { status: "success", newEmail: request.newEmail };
+// Read only: the email is changed by confirmEmailChange when the person presses the button
+const lookupToken = async (token: string): Promise<VerificationResult> => {
+  const request = await prisma.emailChangeRequest.findUnique({ where: { token } });
+  if (!request) return { status: "invalid" };
+  if (request.expiresAt < new Date()) return { status: "expired" };
+  return { status: "confirm", token, newEmail: request.newEmail };
 };
 
 export default async function VerifyEmailChangePage({
   searchParams,
 }: VerifyEmailChangePageProps) {
-  const { token } = await searchParams;
+  const { token, status } = await searchParams;
 
   let result: VerificationResult;
 
-  if (!token) {
+  if (status === "success" || status === "expired" || status === "invalid") {
+    result = { status };
+  } else if (!token) {
     result = { status: "invalid" };
   } else {
-    result = await verifyToken(token);
+    result = await lookupToken(token);
   }
 
   return (
     <div className="flex min-h-screen flex-col">
       <Header />
       <main className="flex flex-1 flex-col items-center justify-center gap-6 p-6 text-center">
+        {result.status === "confirm" && (
+          <>
+            <Mail className="h-16 w-16 text-primary" aria-hidden="true" />
+            <div className="space-y-2">
+              <h1 className="text-2xl font-semibold tracking-tight">
+                Confirm Email Change
+              </h1>
+              <p className="text-muted-foreground max-w-md mx-auto">
+                Change your account email to <strong>{result.newEmail}</strong>? You will be signed out
+                everywhere and must sign in again with the new address.
+              </p>
+            </div>
+            <form action={confirmEmailChange} className="flex gap-3">
+              <input type="hidden" name="token" value={result.token} />
+              <Button type="submit">Confirm change</Button>
+              <Button asChild variant="outline">
+                <Link href="/">Cancel</Link>
+              </Button>
+            </form>
+          </>
+        )}
+
         {result.status === "success" && (
           <>
             <CheckCircle2
@@ -83,14 +78,13 @@ export default async function VerifyEmailChangePage({
                 Email Changed Successfully
               </h1>
               <p className="text-muted-foreground max-w-md mx-auto">
-                Your email has been updated to{" "}
-                <strong>{result.newEmail}</strong>. You can now sign in with
-                your new email address.
+                Your email has been updated. For your security you were signed out
+                everywhere. Sign in again with your new email address.
               </p>
             </div>
             <div className="flex gap-3">
               <Button asChild>
-                <Link href="/profile">Go to Profile</Link>
+                <Link href="/login">Sign in</Link>
               </Button>
             </div>
           </>

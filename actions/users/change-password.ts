@@ -33,7 +33,7 @@ export async function changePassword(formData: FormData) {
       body: {
         newPassword,
         currentPassword,
-        revokeOtherSessions: false,
+        revokeOtherSessions: true, // a stolen session must not survive a password change
       },
       headers: await import('next/headers').then((mod) => mod.headers()),
     });

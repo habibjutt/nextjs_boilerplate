@@ -58,6 +58,7 @@ export function ProfileForm({ user }: ProfileFormProps) {
   // Email change state
   const [isEditingEmail, setIsEditingEmail] = useState(false);
   const [newEmail, setNewEmail] = useState("");
+  const [emailPassword, setEmailPassword] = useState("");
   const [isEmailChangeLoading, setIsEmailChangeLoading] = useState(false);
   const [emailChangeError, setEmailChangeError] = useState("");
 
@@ -156,7 +157,7 @@ export function ProfileForm({ user }: ProfileFormProps) {
       const response = await fetch("/api/user/email-change", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ newEmail: newEmail.trim() }),
+        body: JSON.stringify({ newEmail: newEmail.trim(), currentPassword: emailPassword }),
       });
 
       const data = await response.json();
@@ -169,6 +170,7 @@ export function ProfileForm({ user }: ProfileFormProps) {
       toast.success(data.message);
       setIsEditingEmail(false);
       setNewEmail("");
+      setEmailPassword("");
     } catch (error) {
       setEmailChangeError("Failed to request email change. Please try again.");
       console.error(error);
@@ -180,6 +182,7 @@ export function ProfileForm({ user }: ProfileFormProps) {
   const handleCancelEmailChange = () => {
     setIsEditingEmail(false);
     setNewEmail("");
+    setEmailPassword("");
     setEmailChangeError("");
   };
 
@@ -288,6 +291,24 @@ export function ProfileForm({ user }: ProfileFormProps) {
                   aria-invalid={emailChangeError ? "true" : "false"}
                   aria-describedby={emailChangeError ? "email-change-error" : undefined}
                 />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="email-change-password">Current Password</Label>
+                <Input
+                  id="email-change-password"
+                  type="password"
+                  autoComplete="current-password"
+                  value={emailPassword}
+                  onChange={(e) => {
+                    setEmailPassword(e.target.value);
+                    setEmailChangeError("");
+                  }}
+                  placeholder="Needed to confirm it is you"
+                  disabled={isEmailChangeLoading}
+                />
+                <p className="text-xs text-muted-foreground">
+                  Signed up with Google and have no password? Leave this empty (you must have signed in within the last 15 minutes).
+                </p>
                 {emailChangeError && (
                   <p id="email-change-error" className="text-sm text-red-500">
                     {emailChangeError}

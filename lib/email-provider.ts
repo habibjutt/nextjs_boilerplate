@@ -14,6 +14,7 @@ export interface OutgoingEmail {
   subject: string;
   html: string;
   replyTo?: string;
+  headers?: Record<string, string>;
 }
 
 export function getEmailProviderName(): EmailProviderName {
@@ -68,6 +69,7 @@ export async function sendMail(mail: OutgoingEmail): Promise<void> {
         subject: mail.subject,
         html: mail.html,
         ...(mail.replyTo ? { reply_to: mail.replyTo } : {}),
+        ...(mail.headers ? { headers: mail.headers } : {}),
       }),
     });
     if (!res.ok) throw new Error(`Resend error ${res.status}: ${(await res.text()).slice(0, 300)}`);

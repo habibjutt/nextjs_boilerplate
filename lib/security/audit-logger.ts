@@ -27,6 +27,8 @@ export enum AuditEventType {
   EMAIL_TEMPLATE_TOGGLED = "email_template_toggled",
   EMAIL_TEMPLATE_RESET = "email_template_reset",
   EMAIL_SKIPPED_DISABLED = "email_skipped_disabled",
+  EMAIL_SKIPPED_UNSUBSCRIBED = "email_skipped_unsubscribed",
+  MARKETING_EMAILS_CHANGED = "marketing_emails_changed",
 
   // Security Events
   WEBHOOK_SIGNATURE_INVALID = "webhook_signature_invalid",

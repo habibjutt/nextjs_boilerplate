@@ -74,7 +74,7 @@ export async function buildUserExport(userId: string) {
     where: { id: userId },
     select: {
       id: true, name: true, email: true, emailVerified: true, phone: true, image: true,
-      createdAt: true, updatedAt: true, twoFactorEnabled: true,
+      createdAt: true, updatedAt: true, twoFactorEnabled: true, marketingEmails: true,
       accounts: { select: { providerId: true, accountId: true, scope: true, createdAt: true } },
       sessions: { select: { ipAddress: true, userAgent: true, createdAt: true, expiresAt: true } },
       subscriptions: {

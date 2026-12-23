@@ -24,6 +24,7 @@ model User {
   role          Role?     @relation(fields: [roleId], references: [id])
   stripeCustomerId String? @unique
   trialUsedAt   DateTime? // set when the user starts a trial: one trial per customer
+  marketingEmails Boolean @default(true) // false = no marketing emails; transactional emails ignore it
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 

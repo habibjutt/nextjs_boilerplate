@@ -29,6 +29,8 @@ export interface EmailDef<D = any> {
   recipient: string;
   /** Required emails (login codes, security links) can never be switched off. */
   required: boolean;
+  /** Marketing emails are skipped for users who opted out, and carry an unsubscribe link. Everything else is transactional. */
+  marketing?: boolean;
   variables: VarDef[];
   /** Always includes `subject` and `heading`. */
   parts: PartDef[];

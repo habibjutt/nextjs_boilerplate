@@ -9,6 +9,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Header } from "@/components/header";
 import { Footer } from "@/components/footer";
 import { PrivacySettings } from "@/components/privacy-settings";
+import { NotificationSettings } from "@/components/notification-settings";
 import { prisma } from "@/lib/prisma";
 
 export const dynamic = 'force-dynamic';
@@ -29,6 +30,7 @@ export default async function ProfilePage() {
       phone: true,
       image: true,
       emailVerified: true,
+      marketingEmails: true,
     },
   });
 
@@ -45,9 +47,10 @@ export default async function ProfilePage() {
         </div>
 
         <Tabs defaultValue="profile" className="space-y-6">
-          <TabsList className="grid w-full grid-cols-3">
+          <TabsList className="grid w-full grid-cols-4">
             <TabsTrigger value="profile">Profile</TabsTrigger>
             <TabsTrigger value="security">Security</TabsTrigger>
+            <TabsTrigger value="notifications">Notifications</TabsTrigger>
             <TabsTrigger value="privacy">Privacy</TabsTrigger>
           </TabsList>
 
@@ -83,6 +86,10 @@ export default async function ProfilePage() {
             {process.env.NEXT_PUBLIC_ENABLE_TWO_FACTOR !== "false" && (
               <TwoFactorSettings />
             )}
+          </TabsContent>
+
+          <TabsContent value="notifications" className="space-y-6">
+            <NotificationSettings marketingEmails={userData!.marketingEmails} />
           </TabsContent>
 
           <TabsContent value="privacy" className="space-y-6">

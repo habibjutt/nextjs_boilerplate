@@ -32,6 +32,8 @@ export const appConfig = {
       process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID ||
       process.env.NEXT_PUBLIC_PLAUSIBLE_DOMAIN
     ),
+    // PostHog and GA4 set cookies, so they need the banner. Plausible has none.
+    consentRequired: !!(process.env.NEXT_PUBLIC_POSTHOG_KEY || process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID),
   },
 } as const
 

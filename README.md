@@ -152,8 +152,8 @@
 |---------|-------------|
 | **SEO Optimized** | Dynamic sitemap.ts & robots.ts |
 | **Open Graph** | OG and Twitter Card meta tags |
-| **PostHog** | Product analytics (set `NEXT_PUBLIC_POSTHOG_KEY`) |
-| **Cookie consent** | Consent banner on the public pages. GA4 and Plausible IDs are read from `.env`, but no script for them is added yet |
+| **Analytics** | PostHog (`NEXT_PUBLIC_POSTHOG_KEY`), Google Analytics 4 with Consent Mode v2 (`NEXT_PUBLIC_GA_MEASUREMENT_ID`) and Plausible (`NEXT_PUBLIC_PLAUSIBLE_DOMAIN`). Each loads only when its variable is set, and the Content-Security-Policy allows only those domains |
+| **Cookie consent** | Banner and a "Cookie settings" footer link, shown only when PostHog or GA4 is on (Plausible sets no cookies) |
 
 ### 🏗 Developer Experience
 
@@ -184,7 +184,9 @@ The database and one email provider (Resend or SMTP) are needed, because sign up
 | **Resend** | Sending email in production (verification codes, receipts, resets) | `RESEND_API_KEY` is set, or `EMAIL_PROVIDER=resend` | Verify your sending domain in Resend and use it in `EMAIL_FROM` |
 | **SMTP (Nodemailer)** | Sending email through any SMTP server, or the local Mailpit inbox | `SMTP_HOST` is set, or `EMAIL_PROVIDER=smtp` | Mailpit catches local email at `http://localhost:8025` |
 | **S3 storage** | Profile picture uploads | `S3_BUCKET`, `S3_ACCESS_KEY_ID` and `S3_SECRET_ACCESS_KEY` are set | Works with AWS S3, Cloudflare R2, MinIO, Backblaze |
-| **PostHog** | Product analytics | `NEXT_PUBLIC_POSTHOG_KEY` is set | Add `NEXT_PUBLIC_POSTHOG_HOST` for the EU cloud |
+| **PostHog** | Product analytics | `NEXT_PUBLIC_POSTHOG_KEY` is set | Add `NEXT_PUBLIC_POSTHOG_HOST` (`https://eu.i.posthog.com` for the EU cloud) |
+| **Google Analytics 4** | Analytics with Consent Mode v2 (denied until the visitor accepts) | `NEXT_PUBLIC_GA_MEASUREMENT_ID` is set | Value like `G-XXXXXXXXXX` |
+| **Plausible** | Cookie-free analytics | `NEXT_PUBLIC_PLAUSIBLE_DOMAIN` is set | Your site domain, as added in Plausible |
 
 `.env` and `.env.example` list the same variables. Run `npm run env:check` to see any difference.
 

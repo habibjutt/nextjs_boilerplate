@@ -4,6 +4,7 @@ import Link from "next/link";
 import { appConfig } from "@/lib/config";
 import { useSiteSettings } from "@/components/site-settings-provider";
 import { socialLinks } from "@/lib/site-settings-shared";
+import { openCookieSettings } from "@/lib/cookie-consent";
 
 export function Footer() {
   const currentYear = new Date().getFullYear();
@@ -90,6 +91,17 @@ export function Footer() {
                   </Link>
                 </li>
               ))}
+              {appConfig.features.consentRequired && (
+                <li>
+                  <button
+                    type="button"
+                    onClick={openCookieSettings}
+                    className="text-sm text-muted-foreground hover:text-foreground transition-colors"
+                  >
+                    Cookie settings
+                  </button>
+                </li>
+              )}
             </ul>
           </div>
         </div>

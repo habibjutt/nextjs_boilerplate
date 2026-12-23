@@ -1,26 +1,27 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useState, useSyncExternalStore } from "react"
 import { Button } from "@/components/ui/button"
 import Link from "next/link"
 import { Cookie } from "lucide-react"
-import { COOKIE_CONSENT_KEY } from "@/lib/config"
+import { getConsent, onConsentChange, onOpenCookieSettings, setConsent } from "@/lib/cookie-consent"
 
 export function CookieConsent() {
-  const [showBanner, setShowBanner] = useState(false)
+  // "ssr" keeps the server render and the first client render empty
+  const consent = useSyncExternalStore(onConsentChange, getConsent, () => "ssr" as const)
+  const [reopened, setReopened] = useState(false)
 
-  useEffect(() => {
-    if (!localStorage.getItem(COOKIE_CONSENT_KEY)) setShowBanner(true)
-  }, [])
+  useEffect(() => onOpenCookieSettings(() => setReopened(true)), [])
 
-  const dispatchConsent = (value: "accepted" | "declined") => {
-    localStorage.setItem(COOKIE_CONSENT_KEY, value)
-    window.dispatchEvent(new StorageEvent("storage", { key: COOKIE_CONSENT_KEY, newValue: value }))
-    setShowBanner(false)
+  const showBanner = consent !== "ssr" && (consent === null || reopened)
+
+  const choose = (value: "accepted" | "declined") => {
+    setConsent(value)
+    setReopened(false)
   }
 
-  const handleAccept = () => dispatchConsent("accepted")
-  const handleDecline = () => dispatchConsent("declined")
+  const handleAccept = () => choose("accepted")
+  const handleDecline = () => choose("declined")
 
   if (!showBanner) return null
 
@@ -39,7 +40,7 @@ export function CookieConsent() {
               We use cookies
             </p>
             <p id="cookie-consent-desc" className="text-sm text-muted-foreground">
-              We use cookies to improve your experience. By continuing, you agree to our{" "}
+              We use analytics cookies to understand how the product is used. You can accept or decline them. See our{" "}
               <Link href="/privacy" className="underline underline-offset-4 hover:text-foreground">
                 Privacy Policy
               </Link>

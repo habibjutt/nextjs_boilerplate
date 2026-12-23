@@ -39,9 +39,11 @@ export default async function Page() {
           <section>
             <h2 className="mb-2 text-xl font-semibold">Analytics</h2>
             <p className="text-muted-foreground leading-relaxed">
-              {appConfig.features.analytics
-                ? "We use analytics to understand how the product is used. Analytics only run if you accept cookies in the banner, and you can change your mind by clearing this site’s data."
-                : "We do not currently use analytics cookies."}
+              {appConfig.features.consentRequired
+                ? "We use analytics to understand how the product is used. Analytics cookies are only used if you accept them in the banner, and you can change your mind at any time with “Cookie settings” in the footer."
+                : appConfig.features.analytics
+                  ? "We use cookie-free analytics to count visits. It does not use cookies or collect personal data."
+                  : "We do not currently use analytics cookies."}
             </p>
           </section>
           <p className="text-muted-foreground text-sm">

@@ -3,6 +3,7 @@ import { Outfit, DM_Mono } from "next/font/google";
 import { Toaster } from "@/components/ui/sonner";
 import { CookieConsent } from "@/components/cookie-consent";
 import { PostHogConsent } from "@/components/posthog-provider";
+import { Analytics } from "@/components/analytics";
 import { ThemeProvider } from "@/components/theme-provider";
 import { SiteSettingsProvider } from "@/components/site-settings-provider";
 import { FeaturesProvider } from "@/components/features-provider";
@@ -121,7 +122,8 @@ export default async function RootLayout({
               <PostHogConsent />
               {children}
               <Toaster />
-              <CookieConsent />
+              {appConfig.features.consentRequired && <CookieConsent />}
+              <Analytics />
             </FeaturesProvider>
           </SiteSettingsProvider>
         </ThemeProvider>

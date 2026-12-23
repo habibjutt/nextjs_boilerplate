@@ -5,11 +5,14 @@ import { appConfig } from "@/lib/config";
 import { useSiteSettings } from "@/components/site-settings-provider";
 import { socialLinks } from "@/lib/site-settings-shared";
 import { openCookieSettings } from "@/lib/cookie-consent";
+import { NewsletterForm } from "@/components/newsletter-form";
+import { useFeatures } from "@/components/features-provider";
 
 export function Footer() {
   const currentYear = new Date().getFullYear();
   const settings = useSiteSettings();
   const socials = socialLinks(settings);
+  const { newsletter } = useFeatures();
 
   const footerLinks = {
     product: [
@@ -105,6 +108,12 @@ export function Footer() {
             </ul>
           </div>
         </div>
+
+        {newsletter && (
+          <div className="mt-10 border-t pt-8">
+            <NewsletterForm />
+          </div>
+        )}
 
         <div className="mt-10 border-t pt-6 flex flex-col sm:flex-row items-center justify-between gap-4">
           <p className="text-sm text-muted-foreground whitespace-pre-line">

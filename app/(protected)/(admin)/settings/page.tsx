@@ -65,6 +65,11 @@ interface SettingsData {
   googleMapsUrl: string;
   whatsappNumber: string;
   footerText: string;
+
+  // Newsletter
+  newsletterHeading: string;
+  newsletterText: string;
+  newsletterSuccess: string;
   
   // Index signature
   [key: string]: string;
@@ -95,6 +100,9 @@ export default function SettingsPage() {
     googleMapsUrl: '',
     whatsappNumber: '',
     footerText: '',
+    newsletterHeading: '',
+    newsletterText: '',
+    newsletterSuccess: '',
   });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -213,6 +221,7 @@ export default function SettingsPage() {
               <TabsTrigger value="social">Social Media</TabsTrigger>
               <TabsTrigger value="contact">Contact Info</TabsTrigger>
               <TabsTrigger value="additional">Additional</TabsTrigger>
+              <TabsTrigger value="newsletter">Newsletter</TabsTrigger>
               <TabsTrigger value="features">Features</TabsTrigger>
             </TabsList>
 
@@ -506,6 +515,46 @@ export default function SettingsPage() {
                 </CardContent>
               </Card>
             </TabsContent>
+                  <TabsContent value="newsletter" className="space-y-4">
+                    <Card>
+                      <CardHeader>
+                        <CardTitle>Newsletter</CardTitle>
+                        <CardDescription>
+                          Texts of the signup form in the footer. Leave a field empty to use the default. Turn the form on or off in the Features tab.
+                        </CardDescription>
+                      </CardHeader>
+                      <CardContent className="space-y-4">
+                        <div className="space-y-2">
+                          <Label htmlFor="newsletterHeading">Heading</Label>
+                          <Input
+                            id="newsletterHeading"
+                            value={settings.newsletterHeading}
+                            onChange={(e) => handleInputChange('newsletterHeading', e.target.value)}
+                            placeholder="Stay in the loop"
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <Label htmlFor="newsletterText">Text</Label>
+                          <Input
+                            id="newsletterText"
+                            value={settings.newsletterText}
+                            onChange={(e) => handleInputChange('newsletterText', e.target.value)}
+                            placeholder="Product news and updates. No spam."
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <Label htmlFor="newsletterSuccess">Message after signup</Label>
+                          <Input
+                            id="newsletterSuccess"
+                            value={settings.newsletterSuccess}
+                            onChange={(e) => handleInputChange('newsletterSuccess', e.target.value)}
+                            placeholder="Thanks! You are subscribed."
+                          />
+                        </div>
+                      </CardContent>
+                    </Card>
+                  </TabsContent>
+
                   <TabsContent value="features" className="space-y-4">
                     <FeatureFlagsPanel />
                   </TabsContent>

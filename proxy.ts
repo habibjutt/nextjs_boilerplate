@@ -1,22 +1,24 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
-import { appConfig } from "@/lib/config";
+import { getFeatures } from "@/lib/features";
 
-const { blog, organizations, apiKeys } = appConfig.features;
-
-// Pages and APIs of a module that is switched off (see appConfig.features) answer 404.
-const disabledPrefixes = [
-  ...(blog ? [] : ["/blog", "/blogs"]),
-  ...(organizations ? [] : ["/organizations", "/api/organizations"]),
-  ...(apiKeys ? [] : ["/api/api-keys", "/api/v1"]),
-];
+// Pages and APIs of a module that is switched off (env or the admin Features tab) answer 404.
+// Read per request from a 30 second cache, so an admin change shows within about a minute on every instance.
+async function disabledPrefixes() {
+  const { blog, organizations, apiKeys } = await getFeatures();
+  return [
+    ...(blog ? [] : ["/blog", "/blogs"]),
+    ...(organizations ? [] : ["/organizations", "/api/organizations"]),
+    ...(apiKeys ? [] : ["/api/api-keys", "/api/v1"]),
+  ];
+}
 
 // Layouts cannot see the URL. This hands the requested path to them, so a visitor who
 // is not logged in can be sent back here after login (see lib/callback-url.ts).
 // It does not check the session: the layouts stay the only place that decides access.
-export function proxy(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname;
-  if (disabledPrefixes.some((p) => path === p || path.startsWith(p + "/"))) {
+  if ((await disabledPrefixes()).some((p) => path === p || path.startsWith(p + "/"))) {
     if (path.startsWith("/api/")) return NextResponse.json({ error: "Not found" }, { status: 404 });
     return NextResponse.rewrite(new URL("/feature-disabled", request.url));
   }

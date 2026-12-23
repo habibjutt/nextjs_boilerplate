@@ -10,6 +10,7 @@ import { FeaturesProvider } from "@/components/features-provider";
 import { isStripeEnabled } from "@/lib/payments/stripe/config";
 import { appConfig } from "@/lib/config";
 import { getSiteSettings } from "@/lib/site-settings";
+import { getFeatures } from "@/lib/features";
 import "./globals.css";
 
 const outfit = Outfit({
@@ -105,6 +106,7 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   const settings = await getSiteSettings();
+  const features = await getFeatures();
 
   return (
     <html lang="en" suppressHydrationWarning>
@@ -118,7 +120,7 @@ export default async function RootLayout({
           disableTransitionOnChange
         >
           <SiteSettingsProvider settings={settings}>
-            <FeaturesProvider features={{ billing: isStripeEnabled, blog: appConfig.features.blog }}>
+            <FeaturesProvider features={{ billing: isStripeEnabled, blog: features.blog, newsletter: features.newsletter }}>
               <PostHogConsent />
               {children}
               <Toaster />

@@ -1,5 +1,6 @@
 import { auth } from "@/lib/auth";
 import { appConfig } from "@/lib/config";
+import { isFeatureOn } from "@/lib/features";
 import { headers } from "next/headers";
 import { ProfileForm } from "@/components/profile-form";
 import { PasswordChangeForm } from "@/components/password-change-form";
@@ -10,6 +11,7 @@ import { PrivacySettings } from "@/components/privacy-settings";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export default async function AccountPage() {
+  const apiKeysOn = await isFeatureOn("apiKeys");
   const session = await auth.api.getSession({
     headers: await headers(),
   });
@@ -26,10 +28,10 @@ export default async function AccountPage() {
           </div>
 
           <Tabs defaultValue="profile" className="space-y-6">
-            <TabsList className={`grid w-full max-w-xl ${appConfig.features.apiKeys ? "grid-cols-4" : "grid-cols-3"}`}>
+            <TabsList className={`grid w-full max-w-xl ${apiKeysOn ? "grid-cols-4" : "grid-cols-3"}`}>
               <TabsTrigger value="profile">Profile</TabsTrigger>
               <TabsTrigger value="security">Security</TabsTrigger>
-              {appConfig.features.apiKeys && <TabsTrigger value="api-keys">API Keys</TabsTrigger>}
+              {apiKeysOn && <TabsTrigger value="api-keys">API Keys</TabsTrigger>}
               <TabsTrigger value="privacy">Privacy</TabsTrigger>
             </TabsList>
 
@@ -64,7 +66,7 @@ export default async function AccountPage() {
               )}
             </TabsContent>
 
-            {appConfig.features.apiKeys && (
+            {apiKeysOn && (
               <TabsContent value="api-keys" className="space-y-6">
                 <ApiKeyManager />
               </TabsContent>

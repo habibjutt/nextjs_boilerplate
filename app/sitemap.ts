@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { prisma } from "@/lib/prisma";
 import { appConfig } from "@/lib/config";
+import { isFeatureOn } from "@/lib/features";
 
 // Rendered per request so new blog posts show up without a rebuild
 export const dynamic = "force-dynamic";
@@ -11,7 +12,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // Fetch published blog posts for dynamic sitemap entries
   let blogEntries: MetadataRoute.Sitemap = [];
   try {
-    const posts = !appConfig.features.blog ? [] : await prisma.blog.findMany({
+    const posts = !(await isFeatureOn("blog")) ? [] : await prisma.blog.findMany({
       where: { published: true },
       select: { slug: true, updatedAt: true, createdAt: true },
       orderBy: { createdAt: "desc" },

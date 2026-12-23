@@ -6,6 +6,7 @@ export const SETTING_KEYS = [
   "facebook", "twitter", "instagram", "linkedin", "youtube", "tiktok",
   "companyName", "email", "phone", "address", "city", "state", "zipCode", "country",
   "businessHours", "googleMapsUrl", "whatsappNumber", "footerText",
+  "newsletterHeading", "newsletterText", "newsletterSuccess",
 ] as const;
 
 export type SiteSettings = Record<(typeof SETTING_KEYS)[number], string>;

@@ -375,3 +375,10 @@ model RateLimit {
   count       Int
   lastRequest BigInt // epoch ms
 }
+
+// Footer newsletter signup. The email is stored lowercase. No double opt in, so no confirmation column.
+model NewsletterSubscriber {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  createdAt DateTime @default(now())
+}

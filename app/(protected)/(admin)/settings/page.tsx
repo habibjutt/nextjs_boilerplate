@@ -31,6 +31,7 @@ import { toast } from 'sonner';
 import { getSettings } from '@/actions/settings/get-settings';
 import { updateSettings } from '@/actions/settings/update-settings';
 import { IconLoader2 } from '@tabler/icons-react';
+import { FeatureFlagsPanel } from '@/components/feature-flags-panel';
 
 interface SettingsData {
   // Meta Tags
@@ -212,6 +213,7 @@ export default function SettingsPage() {
               <TabsTrigger value="social">Social Media</TabsTrigger>
               <TabsTrigger value="contact">Contact Info</TabsTrigger>
               <TabsTrigger value="additional">Additional</TabsTrigger>
+              <TabsTrigger value="features">Features</TabsTrigger>
             </TabsList>
 
             {/* Meta Tags Tab */}
@@ -504,6 +506,9 @@ export default function SettingsPage() {
                 </CardContent>
               </Card>
             </TabsContent>
+                  <TabsContent value="features" className="space-y-4">
+                    <FeatureFlagsPanel />
+                  </TabsContent>
                 </Tabs>
 
                 {/* Bottom Save Button */}

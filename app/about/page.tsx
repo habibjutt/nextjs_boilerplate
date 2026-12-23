@@ -8,7 +8,7 @@ import { seoMeta } from "@/lib/seo"
 
 
 export const generateMetadata = () => seoMeta({
-  title: `About — ${appConfig.name}`,
+  title: "About",
   description: `About ${appConfig.name}`,
   path: "/about",
 })

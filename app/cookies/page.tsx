@@ -8,7 +8,7 @@ import { seoMeta } from "@/lib/seo"
 
 
 export const generateMetadata = () => seoMeta({
-  title: `Cookie Policy — ${appConfig.name}`,
+  title: "Cookie Policy",
   description: `How ${appConfig.name} uses cookies and similar technologies.`,
   path: "/cookies",
 })

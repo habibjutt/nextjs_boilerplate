@@ -9,7 +9,7 @@ import { isStripeEnabled } from "@/lib/payments/stripe/config"
 import { seoMeta } from "@/lib/seo"
 
 export const generateMetadata = () => seoMeta({
-  title: `Pricing — ${appConfig.name}`,
+  title: "Pricing",
   description: `Simple, transparent pricing for ${appConfig.name}.`,
   path: "/pricing",
 })
@@ -22,6 +22,7 @@ export default async function PricingPage() {
     <div className="flex min-h-screen flex-col">
       <Header user={session?.user} isAdmin={isAdmin} />
       <main className="flex-1">
+        <h1 className="sr-only">Pricing</h1>
         {isStripeEnabled ? (
           <PricingSection isLoggedIn={!!session?.user} />
         ) : (

@@ -12,12 +12,16 @@ export const dynamic = 'force-dynamic'
 
 const PAGE_SIZE = 12
 
-export const generateMetadata = () => seoMeta({
+export const generateMetadata = async ({ searchParams }: { searchParams: Promise<{ page?: string }> }) => {
+  const page = Math.max(parseInt((await searchParams).page || "1") || 1, 1)
+  return seoMeta({
   title: "Blog — Latest Articles & Updates",
   description: "Read our latest articles on SaaS development, web technologies, product updates, and best practices for building modern applications.",
-  path: "/blog",
-  keywords: ["blog", "articles", "SaaS", "web development", "tutorials", "updates"],
-})
+  // Each page of the list is its own canonical page, so page 2 is not folded into page 1
+  path: page > 1 ? `/blog?page=${page}` : "/blog",
+  keywords: ["blog", "articles", "updates"],
+  })
+}
 
 export default async function BlogPage({
   searchParams,

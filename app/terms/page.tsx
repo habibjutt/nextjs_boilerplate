@@ -8,7 +8,7 @@ import { isUserAdmin } from "@/lib/auth-utils";
 import { seoMeta } from "@/lib/seo";
 
 export const generateMetadata = () => seoMeta({
-  title: `Terms of Service \u2014 ${appConfig.name}`,
+  title: "Terms of Service",
   description: `Read the Terms of Service for ${appConfig.name}. Learn about our policies, user responsibilities, and service agreements.`,
   path: "/terms",
   keywords: ["terms of service", "legal", "user agreement", "policies"],

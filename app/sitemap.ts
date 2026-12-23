@@ -7,7 +7,6 @@ export const dynamic = "force-dynamic";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = appConfig.url;
-  const now = new Date();
 
   // Fetch published blog posts for dynamic sitemap entries
   let blogEntries: MetadataRoute.Sitemap = [];
@@ -31,47 +30,40 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return [
     {
       url: baseUrl,
-      lastModified: now,
       changeFrequency: "weekly",
       priority: 1,
     },
     // Only list /blog when there is something to read
     ...(blogEntries.length
-      ? [{ url: `${baseUrl}/blog`, lastModified: now, changeFrequency: "daily" as const, priority: 0.9 }]
+      ? [{ url: `${baseUrl}/blog`, changeFrequency: "daily" as const, priority: 0.9 }]
       : []),
     {
       url: `${baseUrl}/signup`,
-      lastModified: now,
       changeFrequency: "monthly",
       priority: 0.8,
     },
     {
       url: `${baseUrl}/contact`,
-      lastModified: now,
       changeFrequency: "monthly",
       priority: 0.6,
     },
     ...["pricing", "about", "changelog"].map((p) => ({
       url: `${baseUrl}/${p}`,
-      lastModified: now,
       changeFrequency: "monthly" as const,
       priority: 0.6,
     })),
     {
       url: `${baseUrl}/cookies`,
-      lastModified: now,
       changeFrequency: "yearly",
       priority: 0.3,
     },
     {
       url: `${baseUrl}/terms`,
-      lastModified: now,
       changeFrequency: "yearly",
       priority: 0.3,
     },
     {
       url: `${baseUrl}/privacy`,
-      lastModified: now,
       changeFrequency: "yearly",
       priority: 0.3,
     },

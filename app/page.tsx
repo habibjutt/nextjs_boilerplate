@@ -92,7 +92,7 @@ export default async function Home() {
 
   return (
     <div className="flex min-h-screen flex-col">
-      <JsonLd data={[organizationSchema(settings), webSiteSchema(), softwareAppSchema(), faqSchema(homeFaqs)]} />
+      <JsonLd data={[organizationSchema(settings), webSiteSchema(settings), softwareAppSchema(settings), faqSchema(homeFaqs)]} />
       <Header user={session?.user} isAdmin={isAdmin} />
 
       <main className="flex flex-col">

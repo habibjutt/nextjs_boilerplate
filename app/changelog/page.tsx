@@ -8,7 +8,7 @@ import { seoMeta } from "@/lib/seo"
 import { changelog } from "@/content/changelog"
 
 export const generateMetadata = () => seoMeta({
-  title: `Changelog — ${appConfig.name}`,
+  title: "Changelog",
   description: `What is new in ${appConfig.name}.`,
   path: "/changelog",
 })

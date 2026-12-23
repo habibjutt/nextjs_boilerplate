@@ -9,8 +9,7 @@ import { auth } from "@/lib/auth"
 import { isUserAdmin } from "@/lib/auth-utils"
 import { sanitizeBlogHtml } from "@/lib/blog-sanitize"
 import { JsonLd } from "@/components/json-ld"
-import { articleSchema, breadcrumbSchema } from "@/lib/seo"
-import { appConfig } from "@/lib/config"
+import { articleSchema, breadcrumbSchema, descriptionFromHtml, seoMeta } from "@/lib/seo"
 
 export const dynamic = 'force-dynamic'
 
@@ -23,35 +22,24 @@ export async function generateMetadata({ params }: BlogPostPageProps): Promise<M
   const post = await prisma.blog.findUnique({
     // Drafts must not leak their title/excerpt through <head>
     where: { slug, published: true },
-    select: { title: true, excerpt: true, coverImage: true, publishedAt: true, updatedAt: true, tags: true },
+    select: { title: true, excerpt: true, content: true, coverImage: true, publishedAt: true, updatedAt: true, tags: true, author: { select: { name: true } } },
   })
 
-  if (!post) return { title: "Post not found" }
+  if (!post) return { title: "Post not found", robots: { index: false } }
 
-  const url = `${appConfig.url}/blog/${slug}`
-
-  return {
+  // Admin fields: title, excerpt (meta description, else the start of the text), tags (keywords), cover image (social image)
+  return seoMeta({
     title: post.title,
-    description: post.excerpt ?? undefined,
-    keywords: post.tags.length ? post.tags : undefined,
-    alternates: { canonical: url },
-    openGraph: {
-      title: post.title,
-      description: post.excerpt ?? undefined,
-      url,
-      type: "article",
-      siteName: appConfig.name,
-      ...(post.publishedAt && { publishedTime: post.publishedAt.toISOString() }),
-      modifiedTime: post.updatedAt.toISOString(),
-      ...(post.coverImage && { images: [{ url: post.coverImage }] }),
-    },
-    twitter: {
-      card: "summary_large_image",
-      title: post.title,
-      description: post.excerpt ?? undefined,
-      ...(post.coverImage && { images: [post.coverImage] }),
-    },
-  }
+    description: post.excerpt?.trim() || descriptionFromHtml(post.content),
+    path: `/blog/${slug}`,
+    keywords: post.tags,
+    tags: post.tags,
+    ogType: "article",
+    ogImage: post.coverImage ?? undefined,
+    publishedTime: post.publishedAt?.toISOString(),
+    modifiedTime: post.updatedAt.toISOString(),
+    authors: post.author?.name ? [post.author.name] : undefined,
+  })
 }
 
 export default async function BlogPostPage({ params }: BlogPostPageProps) {
@@ -75,7 +63,8 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
         data={[
           articleSchema({
             title: post.title,
-            description: post.excerpt ?? "",
+            description: post.excerpt?.trim() || descriptionFromHtml(post.content),
+            image: post.coverImage ?? undefined,
             slug: post.slug,
             authorName: post.author?.name ?? undefined,
             publishedAt: published.toISOString(),
@@ -116,7 +105,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
         </div>
         {post.coverImage && (
           // eslint-disable-next-line @next/next/no-img-element -- arbitrary https host chosen by the author
-          <img src={post.coverImage} alt="" className="mb-8 w-full rounded-lg object-cover" />
+          <img src={post.coverImage} alt={post.title} className="mb-8 w-full rounded-lg object-cover" />
         )}
         <div
           className="prose prose-neutral dark:prose-invert max-w-none"

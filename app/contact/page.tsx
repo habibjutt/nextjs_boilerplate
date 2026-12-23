@@ -24,7 +24,7 @@ import { appConfig } from '@/lib/config';
 import { seoMeta } from '@/lib/seo';
 
 export const generateMetadata = () => seoMeta({
-  title: `Contact Us \u2014 ${appConfig.name}`,
+  title: "Contact Us",
   description: `Get in touch with ${appConfig.name}. We'd love to hear from you \u2014 send us a message, ask a question, or request support.`,
   path: '/contact',
   keywords: ['contact', 'support', 'help', 'get in touch', 'customer service'],

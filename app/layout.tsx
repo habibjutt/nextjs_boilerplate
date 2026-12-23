@@ -59,7 +59,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: {
       default: title,
-      template: `%s | ${appConfig.name}`,
+      template: `%s | ${company}`,
     },
     description,
     keywords,
@@ -67,7 +67,6 @@ export async function generateMetadata(): Promise<Metadata> {
     creator: company,
     publisher: company,
     metadataBase: new URL(siteUrl),
-    alternates: { canonical: siteUrl },
     openGraph: {
       type: "website",
       locale: "en_US",

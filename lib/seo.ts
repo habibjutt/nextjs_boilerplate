@@ -16,7 +16,26 @@ type PageSeoOptions = {
   publishedTime?: string;
   modifiedTime?: string;
   authors?: string[];
+  tags?: string[];
+  /** Brand for og:site_name. seoMeta fills it from the admin Company Name. */
+  siteName?: string;
 };
+
+const brandName = (s: Partial<SiteSettings>) => s.companyName || appConfig.company.name;
+const splitKeywords = (s: string) => s.split(",").map((k) => k.trim()).filter(Boolean);
+/** Meta description from HTML text (a post without an excerpt): tags removed, cut at a word near 160 characters. */
+export const descriptionFromHtml = (html: string, max = 160): string => {
+  const text = html
+    .replace(/<[^>]*>/g, " ")
+    .replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (text.length <= max) return text;
+  return text.slice(0, max).replace(/\s+\S*$/, "") + "…";
+};
+
+// The generated social preview (app/opengraph-image.tsx), used when no page or admin image is set.
+const DEFAULT_OG_IMAGE = `${baseUrl}/opengraph-image`;
 
 export const buildMetadata = ({
   title,
@@ -29,33 +48,28 @@ export const buildMetadata = ({
   publishedTime,
   modifiedTime,
   authors,
+  tags,
+  siteName = appConfig.name,
 }: PageSeoOptions): Metadata => {
   const url = `${baseUrl}${path}`;
-  const defaultKeywords = [
-    "SaaS",
-    "Next.js",
-    "boilerplate",
-    "starter kit",
-    "TypeScript",
-    "React",
-  ];
 
   return {
     title,
     description,
-    keywords: [...defaultKeywords, ...keywords],
+    ...(keywords.length && { keywords }),
     alternates: { canonical: url },
     openGraph: {
       title,
       description,
       url,
-      siteName: appConfig.name,
+      siteName,
       type: ogType,
       locale: "en_US",
       ...(ogImage && { images: [{ url: ogImage, width: 1200, height: 630, alt: title }] }),
       ...(publishedTime && { publishedTime }),
       ...(modifiedTime && { modifiedTime }),
       ...(authors && { authors }),
+      ...(tags?.length && { tags }),
     },
     twitter: {
       card: "summary_large_image",
@@ -69,10 +83,16 @@ export const buildMetadata = ({
   };
 };
 
-// Async wrapper for pages: uses the admin "Open Graph Image URL" setting unless the page passes its own.
+// Async wrapper for pages. Admin settings fill what the page does not set itself:
+// Open Graph Image URL (else the generated preview), Keywords (before the page's own) and Company Name (og:site_name).
 export const seoMeta = async (options: PageSeoOptions): Promise<Metadata> => {
-  const { ogImage } = await getSiteSettings();
-  return buildMetadata({ ogImage: ogImage || undefined, ...options });
+  const s = await getSiteSettings();
+  return buildMetadata({
+    ...options,
+    ogImage: options.ogImage || s.ogImage || DEFAULT_OG_IMAGE,
+    keywords: [...new Set([...splitKeywords(s.siteKeywords), ...(options.keywords ?? [])])],
+    siteName: brandName(s),
+  });
 };
 
 // ─── JSON-LD Schema Generators ──────────────────────────────────────────────
@@ -86,9 +106,21 @@ export const organizationSchema = (settings: Partial<SiteSettings> = {}) => {
   return {
     "@context": "https://schema.org",
     "@type": "Organization",
-    name: settings.companyName || appConfig.company.name,
+    name: brandName(settings),
     url: baseUrl,
     logo: `${baseUrl}/logo.svg`,
+    ...(settings.address || settings.city || settings.country
+      ? {
+          address: {
+            "@type": "PostalAddress",
+            ...(settings.address && { streetAddress: settings.address }),
+            ...(settings.city && { addressLocality: settings.city }),
+            ...(settings.state && { addressRegion: settings.state }),
+            ...(settings.zipCode && { postalCode: settings.zipCode }),
+            ...(settings.country && { addressCountry: settings.country }),
+          },
+        }
+      : {}),
     contactPoint: {
       "@type": "ContactPoint",
       email: settings.email || appConfig.supportEmail,
@@ -99,18 +131,13 @@ export const organizationSchema = (settings: Partial<SiteSettings> = {}) => {
   };
 };
 
-export const webSiteSchema = () => ({
+export const webSiteSchema = (settings: Partial<SiteSettings> = {}) => ({
   "@context": "https://schema.org",
   "@type": "WebSite",
-  name: appConfig.name,
+  name: brandName(settings),
   url: baseUrl,
-  description: appConfig.description,
-  publisher: { "@type": "Organization", name: appConfig.company.name },
-  potentialAction: {
-    "@type": "SearchAction",
-    target: `${baseUrl}/blog?q={search_term_string}`,
-    "query-input": "required name=search_term_string",
-  },
+  description: settings.siteDescription || appConfig.description,
+  publisher: { "@type": "Organization", name: brandName(settings) },
 });
 
 export const webPageSchema = (name: string, description: string, path: string) => ({
@@ -149,6 +176,7 @@ export const articleSchema = (article: {
   description: string;
   slug: string;
   authorName?: string;
+  image?: string;
   publishedAt: string;
   modifiedAt?: string;
 }) => ({
@@ -157,6 +185,8 @@ export const articleSchema = (article: {
   headline: article.title,
   description: article.description,
   url: `${baseUrl}/blog/${article.slug}`,
+  mainEntityOfPage: `${baseUrl}/blog/${article.slug}`,
+  ...(article.image && { image: [article.image] }),
   datePublished: article.publishedAt,
   ...(article.modifiedAt && { dateModified: article.modifiedAt }),
   author: {
@@ -171,17 +201,12 @@ export const articleSchema = (article: {
   isPartOf: { "@type": "WebSite", url: baseUrl },
 });
 
-export const softwareAppSchema = () => ({
+export const softwareAppSchema = (settings: Partial<SiteSettings> = {}) => ({
   "@context": "https://schema.org",
   "@type": "SoftwareApplication",
-  name: appConfig.name,
-  description: appConfig.description,
+  name: brandName(settings),
+  description: settings.siteDescription || appConfig.description,
   url: baseUrl,
   applicationCategory: "BusinessApplication",
   operatingSystem: "Web",
-  offers: {
-    "@type": "Offer",
-    price: "0",
-    priceCurrency: "USD",
-  },
 });

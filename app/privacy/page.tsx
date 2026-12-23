@@ -8,7 +8,7 @@ import { isUserAdmin } from "@/lib/auth-utils";
 import { seoMeta } from "@/lib/seo";
 
 export const generateMetadata = () => seoMeta({
-  title: `Privacy Policy \u2014 ${appConfig.name}`,
+  title: "Privacy Policy",
   description: `Read the Privacy Policy for ${appConfig.name}. Learn how we collect, use, and protect your personal data.`,
   path: "/privacy",
   keywords: ["privacy policy", "data protection", "GDPR", "personal data"],

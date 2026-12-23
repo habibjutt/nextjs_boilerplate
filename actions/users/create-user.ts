@@ -65,7 +65,7 @@ export async function createAdmin(data: CreateAdminInput) {
     await prisma.account.create({
       data: {
         userId: user.id,
-        accountId: email,
+        accountId: user.id, // Better Auth only signs in a credential account whose accountId is the user id
         providerId: 'credential',
         password: hashedPassword,
       },

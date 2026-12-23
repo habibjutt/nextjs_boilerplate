@@ -55,8 +55,8 @@
       <td align="center"><strong>📊 Admin Dashboard</strong></td>
     </tr>
     <tr>
-      <td><img src="public/frontend_screenshot.png" alt="Landing Page" width="480" /></td>
-      <td><img src="public/admin_screenshot.png" alt="Admin Dashboard" width="480" /></td>
+      <td><img src="docs/images/frontend_screenshot.png" alt="Landing Page" width="480" /></td>
+      <td><img src="docs/images/admin_screenshot.png" alt="Admin Dashboard" width="480" /></td>
     </tr>
   </table>
 </div>

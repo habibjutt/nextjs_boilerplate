@@ -3,7 +3,6 @@ export const appConfig = {
   name: process.env.NEXT_PUBLIC_APP_NAME || "SaaS App",
   description: process.env.NEXT_PUBLIC_APP_DESCRIPTION || "A production-ready SaaS boilerplate",
   url: (process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000").replace(/\/+$/, ""),
-  logo: process.env.NEXT_PUBLIC_APP_LOGO || "/logo.png",
   // Sender address for all outgoing email. EMAIL_FROM is canonical; SMTP_FROM_EMAIL kept for older setups.
   emailFrom: process.env.EMAIL_FROM || process.env.SMTP_FROM_EMAIL,
   supportEmail: process.env.SUPPORT_EMAIL || process.env.EMAIL_FROM || "support@example.com",
@@ -30,7 +29,6 @@ export const appConfig = {
     blog: true,
     // Server-side only: pages pass this to client components (NEXT_PUBLIC_* would be frozen at build time)
     googleAuth: !!(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET),
-    socialLogin: !!(process.env.GOOGLE_CLIENT_ID || process.env.GITHUB_CLIENT_ID),
     twoFactor: true,
     apiKeys: true,
     analytics: !!(

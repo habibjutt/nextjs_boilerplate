@@ -49,6 +49,7 @@ Add these in Coolify under Environment Variables (both build + runtime):
 | `DATABASE_URL` | `postgres://user:pass@db-host:5432/dbname` | Yes |
 | `BETTER_AUTH_SECRET` | Random 32+ char string | Yes |
 | `BETTER_AUTH_URL` | `https://app.example.com` | Yes |
+| `TRUSTED_ORIGINS` | `https://www.example.com` | Only if users reach the app on another domain than `NEXT_PUBLIC_APP_URL` |
 | `NEXT_PUBLIC_APP_NAME` | `My SaaS` | Yes |
 | `NEXT_PUBLIC_APP_URL` | `https://app.example.com` | Yes |
 | `NEXT_PUBLIC_APP_DESCRIPTION` | `Your app description` | No |
@@ -121,6 +122,27 @@ echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
 | Pre-deploy command fails | Leave pre-deployment empty; migrations run in the container entrypoint |
 | Scripts fail with missing module | Verify `lib/` and `scripts/` are not in `.dockerignore` |
 
+
+## Image storage with Cloudflare R2
+
+Blog images, blog covers and profile pictures are uploaded by the server (`/api/upload`) to any S3 compatible bucket.
+For Cloudflare R2:
+
+1. R2 → *Create bucket*. In the bucket *Settings*, enable the *Public Development URL* (or add a custom domain, which is
+   the right choice for production because the `r2.dev` URL is rate limited).
+2. R2 → *Manage API tokens* → *Create Account API token* → *Object Read & Write*, limited to that bucket.
+3. Set these variables (the account id is in the dashboard URL):
+
+```bash
+S3_BUCKET="<bucket name>"
+S3_ACCESS_KEY_ID="<access key id>"
+S3_SECRET_ACCESS_KEY="<secret access key>"
+S3_REGION="auto"
+S3_ENDPOINT="https://<account id>.r2.cloudflarestorage.com"
+S3_PUBLIC_URL="https://pub-<hash>.r2.dev"   # or https://cdn.example.com
+```
+
+No CORS rule is needed, the browser never writes to the bucket. For AWS S3 leave `S3_ENDPOINT` and `S3_PUBLIC_URL` empty.
 
 ## Scheduled cleanup
 

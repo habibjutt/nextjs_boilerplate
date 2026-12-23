@@ -282,13 +282,13 @@ cp .env.example .env
 | `NEXT_PUBLIC_APP_NAME` | ✅ | Your app name (shown in UI & emails) |
 | `NEXT_PUBLIC_APP_URL` | ✅ | Public URL (e.g., `http://localhost:3000`) |
 | `NEXT_PUBLIC_APP_DESCRIPTION` | ❌ | App description for meta tags |
-| `NEXT_PUBLIC_APP_LOGO` | ❌ | Logo path (default `/logo.png`) |
 | `SUPPORT_EMAIL` | ❌ | Support address shown in the app (falls back to `EMAIL_FROM`) |
 | **Database** | | |
 | `DATABASE_URL` | ✅ | PostgreSQL connection string |
 | **Authentication** | | |
 | `BETTER_AUTH_SECRET` | ✅ | Secret key (min 32 chars) for signing tokens |
 | `BETTER_AUTH_URL` | ✅ | Auth base URL (same as app URL) |
+| `TRUSTED_ORIGINS` | ❌ | Extra origins allowed to sign in, comma list (www domain, preview URLs) |
 | **Stripe** | | |
 | `STRIPE_SECRET_KEY` | ✅ | Stripe secret key (`sk_test_...`) |
 | `STRIPE_WEBHOOK_SECRET` | ✅ | Webhook signing secret (`whsec_...`) |

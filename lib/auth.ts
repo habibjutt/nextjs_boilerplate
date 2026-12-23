@@ -262,8 +262,10 @@ export const auth = betterAuth({
   advanced: {
     ipAddress: { trustedProxies },
   },
+  // NEXT_PUBLIC_APP_URL plus TRUSTED_ORIGINS (comma list) for a www domain, a second domain or preview URLs
   trustedOrigins: [
     process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000",
+    ...(process.env.TRUSTED_ORIGINS ?? "").split(",").map((o) => o.trim().replace(/\/+$/, "")).filter(Boolean),
   ],
   plugins: [
     emailOTP({

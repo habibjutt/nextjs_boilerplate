@@ -75,7 +75,6 @@ const STATUS_TO_LOG_LEVEL: Record<AuditLogEntry["status"], string> = {
 }
 
 class AuditLogger {
-  private logLevel: string = process.env.LOG_LEVEL || "info";
   private isProd: boolean = process.env.NODE_ENV === "production";
 
   /**

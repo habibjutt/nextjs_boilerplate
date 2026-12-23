@@ -51,6 +51,6 @@ export async function deleteUser(id: string) {
     return { success: 'User deleted successfully' };
   } catch (error: unknown) {
     console.error(error);
-    return { error: 'Failed to delete user: ' + String(error) };
+    return { error: 'Failed to delete user' };
   }
 }

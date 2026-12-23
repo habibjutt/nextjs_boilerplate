@@ -2,6 +2,7 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { headers } from "next/headers";
 import { NextResponse } from "next/server";
+import { profileSchema } from "@/lib/profile-schema";
 
 export async function GET() {
   try {
@@ -51,16 +52,15 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const body = await request.json();
-    const { name, phone } = body;
-
-    // Validate input
-    if (!name) {
+    const body = await request.json().catch(() => null);
+    const parsed = profileSchema.safeParse(body);
+    if (!parsed.success) {
       return NextResponse.json(
-        { error: "Name is required" },
+        { error: parsed.error.issues[0]?.message ?? "Invalid profile data" },
         { status: 400 }
       );
     }
+    const { name, phone } = parsed.data;
 
     // Update user (email changes are handled via /api/user/email-change)
     const updatedUser = await prisma.user.update({

@@ -33,7 +33,7 @@ export async function getRolePermissions(roleId: string) {
   } catch (error: unknown) {
     console.error(error);
     return {
-      error: "Failed to fetch role permissions: " + String(error),
+      error: "Failed to fetch role permissions",
       permissions: [],
     };
   }

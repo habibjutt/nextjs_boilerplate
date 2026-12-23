@@ -3,6 +3,7 @@
 import { db } from '@/lib/db';
 import { getSession } from '@/lib/auth-helpers';
 import { revalidatePath } from 'next/cache';
+import { profileSchema } from '@/lib/profile-schema';
 
 export async function updateProfile(formData: FormData) {
   const session = await getSession();
@@ -12,21 +13,23 @@ export async function updateProfile(formData: FormData) {
   }
 
   try {
-    const name = formData.get('name') as string;
-    const phone = formData.get('phone') as string;
-
-    if (!name || name.trim().length === 0) {
-      return { error: 'Name is required' };
+    const parsed = profileSchema.safeParse({
+      name: formData.get('name'),
+      phone: formData.get('phone'),
+    });
+    if (!parsed.success) {
+      return { error: parsed.error.issues[0]?.message ?? 'Invalid profile data' };
     }
+    const { name, phone } = parsed.data;
 
     // Phone is optional, so it can be empty
-    const phoneValue = phone && phone.trim().length > 0 ? phone.trim() : null;
+    const phoneValue = phone || null;
 
     // Email changes are handled via /api/user/email-change for security
     await db.user.update({
       where: { id: session.user.id },
       data: { 
-        name: name.trim(),
+        name,
         phone: phoneValue,
       },
     });
@@ -36,6 +39,6 @@ export async function updateProfile(formData: FormData) {
     return { success: true, message: 'Profile updated successfully' };
   } catch (error: unknown) {
     console.error('Failed to update profile:', error);
-    return { error: 'Failed to update profile: ' + String(error) };
+    return { error: 'Failed to update profile' };
   }
 }

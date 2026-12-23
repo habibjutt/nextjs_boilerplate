@@ -65,6 +65,6 @@ export async function createRole(data: CreateRoleInput) {
     return { success: "Role created successfully", role };
   } catch (error: unknown) {
     console.error(error);
-    return { error: "Failed to create role: " + String(error) };
+    return { error: "Failed to create role" };
   }
 }

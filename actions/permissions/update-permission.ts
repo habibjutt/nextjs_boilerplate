@@ -84,6 +84,6 @@ export async function updatePermission(data: UpdatePermissionInput) {
     return { success: "Permission updated successfully", permission };
   } catch (error: unknown) {
     console.error(error);
-    return { error: "Failed to update permission: " + String(error) };
+    return { error: "Failed to update permission" };
   }
 }

@@ -20,7 +20,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { listRoles } from '@/actions/roles/list-roles';
 
 interface AdminFiltersProps {
   onFilterChange: (filters: AdminFilterValues) => void;
@@ -38,6 +39,11 @@ export interface AdminFilterValues {
 export function AdminFilters({ onFilterChange, currentFilters }: AdminFiltersProps) {
   const [open, setOpen] = useState(false);
   const [filters, setFilters] = useState<AdminFilterValues>(currentFilters);
+  const [roleNames, setRoleNames] = useState<string[]>([]);
+
+  useEffect(() => {
+    listRoles().then((r) => setRoleNames((r.roles ?? []).map((role) => role.name)));
+  }, []);
 
   const handleApplyFilters = () => {
     onFilterChange(filters);
@@ -166,9 +172,9 @@ export function AdminFilters({ onFilterChange, currentFilters }: AdminFiltersPro
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Roles</SelectItem>
-                <SelectItem value="user">User</SelectItem>
-                <SelectItem value="admin">Admin</SelectItem>
-                <SelectItem value="super_admin">Super Admin</SelectItem>
+                {roleNames.map((name) => (
+                  <SelectItem key={name} value={name}>{name}</SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>

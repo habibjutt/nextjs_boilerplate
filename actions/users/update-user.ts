@@ -163,6 +163,6 @@ export async function updateAdmin(data: UpdateAdminInput) {
     return { success: 'Admin updated successfully', admin };
   } catch (error: unknown) {
     console.error(error);
-    return { error: 'Failed to update admin: ' + String(error) };
+    return { error: 'Failed to update admin' };
   }
 }

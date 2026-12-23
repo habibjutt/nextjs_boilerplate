@@ -18,7 +18,7 @@ export async function listPermissions() {
   } catch (error: unknown) {
     console.error(error);
     return {
-      error: "Failed to fetch permissions: " + String(error),
+      error: "Failed to fetch permissions",
       permissions: [],
     };
   }

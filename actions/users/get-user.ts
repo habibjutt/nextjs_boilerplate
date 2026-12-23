@@ -53,6 +53,6 @@ export async function getAdmin(id: string) {
     return { success: true, admin };
   } catch (error: unknown) {
     console.error(error);
-    return { error: 'Failed to fetch admin: ' + String(error) };
+    return { error: 'Failed to fetch admin' };
   }
 }

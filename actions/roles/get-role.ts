@@ -30,6 +30,6 @@ export async function getRole(id: string) {
     return { success: true, role };
   } catch (error: unknown) {
     console.error(error);
-    return { error: "Failed to fetch role: " + String(error) };
+    return { error: "Failed to fetch role" };
   }
 }

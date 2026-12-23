@@ -3,8 +3,11 @@ import { headers } from "next/headers"
 import { auth } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
 import crypto from "crypto"
+import { z } from "zod"
 import { createRateLimitMiddleware } from "@/lib/security/rate-limiter"
 import { auditLogger, AuditEventType } from "@/lib/security/audit-logger"
+
+const MAX_ACTIVE_KEYS = 20
 
 // Rate limiters per the issue recommendations
 const listRateLimiter = createRateLimitMiddleware(100, 60 * 60 * 1000)   // 100 requests/hour
@@ -84,11 +87,16 @@ export async function POST(request: NextRequest) {
     )
   }
 
-  const body = await request.json()
-  const { name } = body
+  const parsed = z.object({ name: z.string().trim().min(1, "Key name is required").max(100, "Key name must be at most 100 characters") })
+    .safeParse(await request.json().catch(() => null))
+  if (!parsed.success) {
+    return NextResponse.json({ error: "Key name is required (1-100 characters)" }, { status: 400 })
+  }
+  const { name } = parsed.data
 
-  if (!name?.trim()) {
-    return NextResponse.json({ error: "Key name is required" }, { status: 400 })
+  const activeKeys = await prisma.apiKey.count({ where: { userId: session.user.id, revokedAt: null } })
+  if (activeKeys >= MAX_ACTIVE_KEYS) {
+    return NextResponse.json({ error: `You can have at most ${MAX_ACTIVE_KEYS} active API keys. Revoke one first.` }, { status: 400 })
   }
 
   const rawKey = `sk_live_${crypto.randomBytes(24).toString("hex")}`
@@ -97,7 +105,7 @@ export async function POST(request: NextRequest) {
 
   const apiKey = await prisma.apiKey.create({
     data: {
-      name: name.trim(),
+      name,
       keyHash,
       keyPrefix,
       userId: session.user.id,

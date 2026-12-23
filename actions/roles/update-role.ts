@@ -98,6 +98,6 @@ export async function updateRole(data: UpdateRoleInput) {
     return { success: "Role updated successfully", role };
   } catch (error: unknown) {
     console.error(error);
-    return { error: "Failed to update role: " + String(error) };
+    return { error: "Failed to update role" };
   }
 }

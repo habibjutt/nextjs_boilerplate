@@ -47,6 +47,6 @@ export async function deleteRole(id: string) {
     return { success: "Role deleted successfully" };
   } catch (error: unknown) {
     console.error(error);
-    return { error: "Failed to delete role: " + String(error) };
+    return { error: "Failed to delete role" };
   }
 }

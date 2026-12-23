@@ -16,7 +16,7 @@ export async function updateSettings(settings: Record<string, string>) {
 
     // Only the keys the Settings page owns; anything else in the payload is ignored.
     const operations = SETTING_KEYS.filter((key) => key in settings).map((key) => {
-      const value = typeof settings[key] === 'string' ? settings[key] : '';
+      const value = typeof settings[key] === 'string' ? settings[key].slice(0, 2000) : '';
       return db.setting.upsert({
         where: { key },
         update: { value },

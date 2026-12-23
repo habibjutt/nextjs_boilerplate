@@ -74,6 +74,6 @@ export async function createAdmin(data: CreateAdminInput) {
     return { success: 'User created successfully', adminId: user.id };
   } catch (error: unknown) {
     console.error(error);
-    return { error: 'Failed to create user: ' + String(error) };
+    return { error: 'Failed to create user' };
   }
 }

@@ -39,15 +39,24 @@ export async function DELETE(request: NextRequest, { params }: Params) {
   const session = await auth.api.getSession({ headers: headersList })
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
 
-  const { userId } = await request.json()
+  const body = await request.json().catch(() => null)
+  const userId = typeof body?.userId === "string" ? body.userId : ""
+  if (!userId) return NextResponse.json({ error: "userId is required" }, { status: 400 })
   if (userId === session.user.id) return NextResponse.json({ error: "Cannot remove yourself" }, { status: 400 })
 
   const access = await requireOrgAccess(id, session.user.id, "admin")
   if (!access) return NextResponse.json({ error: "Forbidden" }, { status: 403 })
 
-  await prisma.organizationMember.delete({
+  const target = await prisma.organizationMember.findUnique({
     where: { organizationId_userId: { organizationId: id, userId } },
   })
+  if (!target) return NextResponse.json({ error: "Member not found" }, { status: 404 })
+  // Only an owner can remove an owner, so an admin can't take over or orphan the org.
+  if (target.role === "owner" && access.role !== "owner") {
+    return NextResponse.json({ error: "Only an owner can remove an owner" }, { status: 403 })
+  }
+
+  await prisma.organizationMember.delete({ where: { id: target.id } })
 
   return NextResponse.json({ success: true })
 }

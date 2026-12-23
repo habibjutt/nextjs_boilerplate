@@ -23,6 +23,6 @@ export async function getPermission(id: string) {
     return { success: true, permission };
   } catch (error: unknown) {
     console.error(error);
-    return { error: "Failed to fetch permission: " + String(error) };
+    return { error: "Failed to fetch permission" };
   }
 }

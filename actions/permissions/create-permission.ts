@@ -68,6 +68,6 @@ export async function createPermission(data: CreatePermissionInput) {
     return { success: "Permission created successfully", permission };
   } catch (error: unknown) {
     console.error(error);
-    return { error: "Failed to create permission: " + String(error) };
+    return { error: "Failed to create permission" };
   }
 }

@@ -40,6 +40,6 @@ export async function deletePermission(id: string) {
     return { success: "Permission deleted successfully" };
   } catch (error: unknown) {
     console.error(error);
-    return { error: "Failed to delete permission: " + String(error) };
+    return { error: "Failed to delete permission" };
   }
 }

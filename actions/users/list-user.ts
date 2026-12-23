@@ -2,6 +2,7 @@
 
 import { db } from '@/lib/db';
 import { requirePermission } from '@/lib/auth-helpers';
+import type { Prisma } from '@prisma/client';
 
 interface ListAdminsParams {
   page?: number;
@@ -19,14 +20,14 @@ export async function listAdmins(params?: ListAdminsParams) {
   // Check permission to read admins
   await requirePermission("user", "read");
 
-  const page = params?.page ?? 1;
-  const limit = params?.limit ?? 10;
+  const page = Math.max(1, Math.floor(Number(params?.page)) || 1);
+  const limit = Math.min(100, Math.max(1, Math.floor(Number(params?.limit)) || 10));
   const filters = params?.filters ?? {};
   const skip = (page - 1) * limit;
 
   try {
     // Build where clause based on filters
-    const where: any = {};
+    const where: Prisma.UserWhereInput = {};
 
     if (filters.name) {
       where.name = {
@@ -43,7 +44,7 @@ export async function listAdmins(params?: ListAdminsParams) {
     }
 
     if (filters.emailVerified && filters.emailVerified !== 'all') {
-      where.emailVerified = filters.emailVerified === 'verified' ? { not: null } : null;
+      where.emailVerified = filters.emailVerified === 'verified';
     }
 
     if (filters.isAdmin && filters.isAdmin !== 'all') {
@@ -51,7 +52,7 @@ export async function listAdmins(params?: ListAdminsParams) {
     }
 
     if (filters.role && filters.role !== 'all') {
-      where.role = filters.role;
+      where.role = { name: filters.role };
     }
 
     // Get total count for pagination
@@ -95,7 +96,7 @@ export async function listAdmins(params?: ListAdminsParams) {
   } catch (error: unknown) {
     console.error(error);
     return {
-      error: 'Failed to fetch admins: ' + String(error),
+      error: 'Failed to fetch admins',
       admins: [],
       pagination: { page: 1, limit: 10, total: 0, totalPages: 0 },
     };

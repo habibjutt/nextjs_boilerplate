@@ -25,7 +25,7 @@ export async function listRoles() {
   } catch (error: unknown) {
     console.error(error);
     return {
-      error: "Failed to fetch roles: " + String(error),
+      error: "Failed to fetch roles",
       roles: [],
     };
   }

@@ -1,4 +1,5 @@
 import { auth } from "@/lib/auth";
+import { appConfig } from "@/lib/config";
 import { headers } from "next/headers";
 import { ProfileForm } from "@/components/profile-form";
 import { PasswordChangeForm } from "@/components/password-change-form";
@@ -25,10 +26,10 @@ export default async function AccountPage() {
           </div>
 
           <Tabs defaultValue="profile" className="space-y-6">
-            <TabsList className="grid w-full grid-cols-4 max-w-xl">
+            <TabsList className={`grid w-full max-w-xl ${appConfig.features.apiKeys ? "grid-cols-4" : "grid-cols-3"}`}>
               <TabsTrigger value="profile">Profile</TabsTrigger>
               <TabsTrigger value="security">Security</TabsTrigger>
-              <TabsTrigger value="api-keys">API Keys</TabsTrigger>
+              {appConfig.features.apiKeys && <TabsTrigger value="api-keys">API Keys</TabsTrigger>}
               <TabsTrigger value="privacy">Privacy</TabsTrigger>
             </TabsList>
 
@@ -58,14 +59,16 @@ export default async function AccountPage() {
                   <PasswordChangeForm />
                 </CardContent>
               </Card>
-              {process.env.NEXT_PUBLIC_ENABLE_TWO_FACTOR !== "false" && (
+              {appConfig.features.twoFactor && (
                 <TwoFactorSettings />
               )}
             </TabsContent>
 
-            <TabsContent value="api-keys" className="space-y-6">
-              <ApiKeyManager />
-            </TabsContent>
+            {appConfig.features.apiKeys && (
+              <TabsContent value="api-keys" className="space-y-6">
+                <ApiKeyManager />
+              </TabsContent>
+            )}
 
             <TabsContent value="privacy" className="space-y-6">
               <PrivacySettings userId={session!.user.id} />

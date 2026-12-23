@@ -32,7 +32,7 @@ import { signOut } from "@/lib/auth-client"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import Link from "next/link"
-import { useBillingEnabled } from "@/components/billing-provider"
+import { useFeatures } from "@/components/features-provider"
 
 export function NavUser({
   user,
@@ -45,7 +45,7 @@ export function NavUser({
   }
 }) {
   const { isMobile } = useSidebar()
-  const billingEnabled = useBillingEnabled()
+  const { billing: billingEnabled } = useFeatures()
   const router = useRouter()
 
   async function handleSignOut() {

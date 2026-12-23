@@ -18,7 +18,7 @@ import { signOut, useSession } from "@/lib/auth-client";
 import { toast } from "sonner";
 import { User, CreditCard, LogOut, LayoutDashboard, Menu, X } from "lucide-react";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { useBillingEnabled } from "@/components/billing-provider";
+import { useFeatures } from "@/components/features-provider";
 
 interface HeaderProps {
   user?: {
@@ -30,7 +30,7 @@ interface HeaderProps {
 }
 
 export function Header({ user: userProp, isAdmin }: HeaderProps) {
-  const billingEnabled = useBillingEnabled();
+  const { billing: billingEnabled, blog: blogEnabled } = useFeatures();
   // Pages that cannot read the session on the server (404, error boundary) pass no user: fall back to the client session
   const { data: session } = useSession();
   const user = userProp === undefined ? session?.user : userProp;
@@ -71,7 +71,7 @@ export function Header({ user: userProp, isAdmin }: HeaderProps) {
         {user ? (
           <>
             <nav className="hidden md:flex items-center gap-6" aria-label="Main navigation">
-              <Link href="/blog" className={navLinkClass("/blog")}>Blog</Link>
+              {blogEnabled && <Link href="/blog" className={navLinkClass("/blog")}>Blog</Link>}
               <Link href="/#pricing" className="text-sm font-medium text-muted-foreground transition-colors hover:text-primary">Pricing</Link>
               <Link href="/contact" className={navLinkClass("/contact")}>Contact</Link>
             </nav>
@@ -132,7 +132,7 @@ export function Header({ user: userProp, isAdmin }: HeaderProps) {
           </>
         ) : (
           <nav className="hidden md:flex items-center gap-6" aria-label="Main navigation">
-            <Link href="/blog" className={navLinkClass("/blog")}>Blog</Link>
+            {blogEnabled && <Link href="/blog" className={navLinkClass("/blog")}>Blog</Link>}
             <Link href="/#pricing" className="text-sm font-medium text-muted-foreground transition-colors hover:text-primary">Pricing</Link>
             <Link href="/contact" className={navLinkClass("/contact")}>Contact</Link>
             <div className="w-px h-5 bg-border mx-1" aria-hidden="true" />
@@ -165,13 +165,15 @@ export function Header({ user: userProp, isAdmin }: HeaderProps) {
       {isMobileMenuOpen && (
         <div className="md:hidden border-t border-border bg-background">
           <nav className="container mx-auto px-4 py-4 flex flex-col gap-3" aria-label="Mobile navigation">
-            <Link
-              href="/blog"
-              className={navLinkClass("/blog") + " py-2"}
-              onClick={() => setIsMobileMenuOpen(false)}
-            >
-              Blog
-            </Link>
+            {blogEnabled && (
+              <Link
+                href="/blog"
+                className={navLinkClass("/blog") + " py-2"}
+                onClick={() => setIsMobileMenuOpen(false)}
+              >
+                Blog
+              </Link>
+            )}
             <Link
               href="/#pricing"
               className="text-sm font-medium py-2 text-muted-foreground transition-colors hover:text-primary"

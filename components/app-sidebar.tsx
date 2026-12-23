@@ -25,6 +25,7 @@ import {
   SidebarMenuItem,
 } from "@/components/ui/sidebar"
 import { Logo } from "@/components/logo"
+import { useFeatures } from "@/components/features-provider"
 
 // Icon mapping to avoid passing component classes through props
 const iconMap: Record<string, Icon> = {
@@ -146,6 +147,7 @@ export function AppSidebar({
     image?: string | null;
   } | null;
 }) {
+  const { blog } = useFeatures()
   const getInitials = (name: string) => {
     return name
       .split(" ")
@@ -170,7 +172,7 @@ export function AppSidebar({
         </SidebarMenu>
       </SidebarHeader>
       <SidebarContent>
-        <NavMain items={navMainData.map(item => ({
+        <NavMain items={navMainData.filter(item => blog || item.url !== "/blogs").map(item => ({
           ...item,
           icon: iconMap[item.iconKey]
         }))} />

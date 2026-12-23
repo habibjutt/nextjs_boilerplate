@@ -1,4 +1,6 @@
 // App configuration from environment variables
+const isOff = (v: string | undefined) => v === "false"
+
 export const appConfig = {
   name: process.env.NEXT_PUBLIC_APP_NAME || "SaaS App",
   description: process.env.NEXT_PUBLIC_APP_DESCRIPTION || "A production-ready SaaS boilerplate",
@@ -13,24 +15,18 @@ export const appConfig = {
     github: process.env.NEXT_PUBLIC_GITHUB_URL,
     linkedin: process.env.NEXT_PUBLIC_LINKEDIN_URL,
   },
-  nav: {
-    marketing: [
-      { href: "/#features", label: "Features" },
-      { href: "/pricing", label: "Pricing" },
-      { href: "/blog", label: "Blog" },
-      { href: "/contact", label: "Contact" },
-    ],
-    legal: [
-      { href: "/terms", label: "Terms of Service" },
-      { href: "/privacy", label: "Privacy Policy" },
-    ],
-  },
+  // Every optional module is switched here. Server-side values are read at runtime;
+  // NEXT_PUBLIC_* ones are frozen into the client bundle at build time.
   features: {
-    blog: true,
+    blog: !isOff(process.env.FEATURE_BLOG),
+    organizations: !isOff(process.env.FEATURE_ORGANIZATIONS),
+    apiKeys: !isOff(process.env.FEATURE_API_KEYS),
+    twoFactor: !isOff(process.env.NEXT_PUBLIC_ENABLE_TWO_FACTOR),
+    emailVerification: !isOff(process.env.NEXT_PUBLIC_ENABLE_EMAIL_VERIFICATION),
+    // On when a secret key is set, unless NEXT_PUBLIC_ENABLE_STRIPE="false"
+    stripe: !!process.env.STRIPE_SECRET_KEY && !isOff(process.env.NEXT_PUBLIC_ENABLE_STRIPE),
     // Server-side only: pages pass this to client components (NEXT_PUBLIC_* would be frozen at build time)
     googleAuth: !!(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET),
-    twoFactor: true,
-    apiKeys: true,
     analytics: !!(
       process.env.NEXT_PUBLIC_POSTHOG_KEY ||
       process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID ||

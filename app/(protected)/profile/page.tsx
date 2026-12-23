@@ -1,4 +1,5 @@
 import { auth } from "@/lib/auth";
+import { appConfig } from "@/lib/config";
 import { headers } from "next/headers";
 import { isUserAdmin } from "@/lib/auth-utils";
 import { ProfileForm } from "@/components/profile-form";
@@ -83,7 +84,7 @@ export default async function ProfilePage() {
                 <PasswordChangeForm />
               </CardContent>
             </Card>
-            {process.env.NEXT_PUBLIC_ENABLE_TWO_FACTOR !== "false" && (
+            {appConfig.features.twoFactor && (
               <TwoFactorSettings />
             )}
           </TabsContent>

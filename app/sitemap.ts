@@ -11,7 +11,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // Fetch published blog posts for dynamic sitemap entries
   let blogEntries: MetadataRoute.Sitemap = [];
   try {
-    const posts = await prisma.blog.findMany({
+    const posts = !appConfig.features.blog ? [] : await prisma.blog.findMany({
       where: { published: true },
       select: { slug: true, updatedAt: true, createdAt: true },
       orderBy: { createdAt: "desc" },

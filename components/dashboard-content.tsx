@@ -14,7 +14,7 @@ import { Separator } from "@/components/ui/separator";
 import { Header } from "@/components/header";
 import { Footer } from "@/components/footer";
 import { Mail, User, Calendar, LogOut } from "lucide-react";
-import { useBillingEnabled } from "@/components/billing-provider";
+import { useFeatures } from "@/components/features-provider";
 
 interface Session {
   user: {
@@ -32,7 +32,7 @@ interface Session {
 }
 
 export function DashboardContent({ session }: { session: Session }) {
-  const billingEnabled = useBillingEnabled();
+  const { billing: billingEnabled } = useFeatures();
   const getInitials = (name: string) => {
     return name
       .split(" ")

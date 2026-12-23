@@ -1,8 +1,8 @@
 import Stripe from "stripe";
+import { appConfig } from "@/lib/config";
 
 /** Stripe is on when a secret key is set, unless NEXT_PUBLIC_ENABLE_STRIPE="false". */
-export const isStripeEnabled =
-  !!process.env.STRIPE_SECRET_KEY && process.env.NEXT_PUBLIC_ENABLE_STRIPE !== "false";
+export const isStripeEnabled = appConfig.features.stripe;
 
 /** Returned by payment actions when Stripe is off, so the UI shows a message instead of a crash. */
 export const BILLING_DISABLED = "Billing is not enabled";

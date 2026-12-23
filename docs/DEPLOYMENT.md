@@ -68,6 +68,9 @@ Add these in Coolify under Environment Variables (both build + runtime):
 | `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | `pk_test_...` | For payments |
 | `STRIPE_WEBHOOK_SECRET` | `whsec_...` | For payments |
 | `STRIPE_PORTAL_CONFIGURATION_ID` | `bpc_...` | No (run `npm run setup:stripe-portal`) |
+| `FEATURE_BLOG` | `true`/`false` (default `true`): off = `/blog` and `/blogs` answer 404 | No |
+| `FEATURE_ORGANIZATIONS` | `true`/`false` (default `true`): off = `/organizations` and its API answer 404 | No |
+| `FEATURE_API_KEYS` | `true`/`false` (default `true`): off = no API Keys tab, `/api/api-keys` and `/api/v1` answer 404 | No |
 | `NEXT_PUBLIC_ENABLE_TWO_FACTOR` | `true`/`false` | No |
 | `NEXT_PUBLIC_ENABLE_EMAIL_VERIFICATION` | `true`/`false` | No |
 | `NODE_OPTIONS` | `--max-old-space-size=2048` | Low RAM servers |

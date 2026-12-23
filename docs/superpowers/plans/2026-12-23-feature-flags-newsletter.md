@@ -1,26 +1,25 @@
-# Feature flags, newsletter signup and email code login Implementation Plan
+# Feature flags and newsletter signup Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Admin switches for optional features, a newsletter signup with texts editable in Settings, and passwordless sign in with a 6 digit email code.
+**Goal:** Admin switches for optional features, and a newsletter signup with texts editable in Settings.
 
-**Architecture:** One flag helper (`lib/features.ts`) combines the env switch with an admin flag stored in the `Setting` table (`feature.<key>`), cached 30 seconds in memory. Every place that read `appConfig.features.{blog,organizations,apiKeys}` reads it instead. Newsletter is a table, one API route and a footer form. Email code login reuses the installed Better Auth `emailOTP` plugin; a pure decision function drives the server checks in `lib/auth.ts`.
+**Architecture:** One flag helper (`lib/features.ts`) combines the env switch with an admin flag stored in the `Setting` table (`feature.<key>`), cached 30 seconds in memory. Every place that read `appConfig.features.{blog,organizations,apiKeys}` reads it instead. Newsletter is a table, one API route and a footer form.
 
-**Tech Stack:** Next.js 16, Prisma 7 (Postgres), Better Auth `emailOTP`, zod 4, shadcn `Switch`, `node:test` run with `tsx`.
+**Tech Stack:** Next.js 16, Prisma 7 (Postgres), zod 4, shadcn `Switch`, `node:test` run with `tsx`.
 
-**Spec:** `docs/superpowers/specs/2026-12-23-feature-flags-newsletter-email-login-design.md`
+**Spec:** `docs/superpowers/specs/2026-12-23-feature-flags-newsletter-design.md`
 
 ## Global Constraints
 
 * Env is the hard limit: effective flag = env allows **and** admin flag on. Admin can never turn on what env turned off.
-* Flag storage: `Setting` rows, key `feature.<name>`, value `"true"`/`"false"`, type `boolean`. No row means on. Flags: `blog`, `organizations`, `apiKeys`, `newsletter`, `emailLogin`.
-* `emailLogin` env allows only when `getEmailProviderName() !== "none"`. `newsletter` env always allows.
+* Flag storage: `Setting` rows, key `feature.<name>`, value `"true"`/`"false"`, type `boolean`. No row means on. Flags: `blog`, `organizations`, `apiKeys`, `newsletter`.
 * No database query on every request: flags are cached in memory for 30 seconds. A change must show on every instance within about a minute.
 * Admin list/settings pages follow the layout rules in `CLAUDE.md`. Newsletter texts live in the admin Settings page.
-* Use what is installed: Better Auth `emailOTP`, `Setting` table, `lib/security/rate-limiter.ts` (`rateLimit`, `getClientIdentifier`), `EmailService`, shadcn `Switch`. No new dependency.
+* Use what is installed: `Setting` table, `lib/security/rate-limiter.ts` (`rateLimit`, `getClientIdentifier`), shadcn `Switch`. No new dependency.
 * `.env` and `.env.example` stay the same. No new env variable is planned.
 * The repo is public: keep private notes out of code, commits and the PR.
-* Work on branch `feat/feature-flags-newsletter-email-login`. Never commit on `main`. Never force push. Open the PR with `gh pr create`, then wait. Merge only when the user says "merge".
+* Work on branch `feat/feature-flags-newsletter`. Never commit on `main`. Never force push. Open the PR with `gh pr create`, then wait. Merge only when the user says "merge".
 * Before any Prisma command, confirm `DATABASE_URL` points at the local Docker database. Do not print it.
 * Commit messages end with `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`. The PR body ends with `🤖 Generated with [Claude Code](https://claude.com/claude-code)`.
 
@@ -32,7 +31,6 @@ Inputs the spec implies but its sections do not spell out. Each has a test in th
 2. Subscribing the same email twice: same `200` reply as the first time, one row only. Task 4.
 3. A flag row with a strange value (`"yes"`, `""`, `"TRUE"`): counts as on, only the exact `"false"` turns it off. Task 1.
 4. Database unreadable when flags load: fall back to the env values, never throw. Task 1.
-5. Code sign in: a 2FA user is refused only at the verify step; an unknown email and a 2FA email get the same "send code" reply; a wrong code never deletes an unverified user's password. Task 5.
 
 ---
 
@@ -48,9 +46,7 @@ Inputs the spec implies but its sections do not spell out. Each has a test in th
 | `lib/newsletter.ts`, `lib/newsletter.test.ts` (new) | Email schema and default texts. |
 | `app/api/newsletter/route.ts` (new) | `POST` subscribe. |
 | `components/newsletter-form.tsx` (new) | Footer form. |
-| `lib/email-code-login.ts`, `lib/email-code-login.test.ts` (new) | Pure decision for code sign in. |
-| `components/email-code-login.tsx` (new) | Two step code form. |
-| Modified | `proxy.ts`, `app/layout.tsx`, `app/sitemap.ts`, `app/(protected)/(admin)/account/page.tsx`, `components/features-provider.tsx`, `components/footer.tsx`, `lib/site-settings-shared.ts`, `app/(protected)/(admin)/settings/page.tsx`, `prisma/schema.prisma`, `lib/auth.ts`, `components/login-form.tsx`, `app/login/page.tsx`, `package.json` (`test` script) |
+| Modified | `proxy.ts`, `app/layout.tsx`, `app/sitemap.ts`, `app/(protected)/(admin)/account/page.tsx`, `components/features-provider.tsx`, `components/footer.tsx`, `lib/site-settings-shared.ts`, `app/(protected)/(admin)/settings/page.tsx`, `prisma/schema.prisma`, `package.json` (`test` script) |
 
 ---
 
@@ -62,13 +58,13 @@ Inputs the spec implies but its sections do not spell out. Each has a test in th
 
 **Interfaces:**
 - Produces (`lib/features-shared.ts`):
-  - `FEATURE_KEYS` = `["blog","organizations","apiKeys","newsletter","emailLogin"] as const`; `type FeatureKey`; `type FeatureMap = Record<FeatureKey, boolean>`
+  - `FEATURE_KEYS` = `["blog","organizations","apiKeys","newsletter"] as const`; `type FeatureKey`; `type FeatureMap = Record<FeatureKey, boolean>`
   - `FEATURE_INFO: Record<FeatureKey, { label: string; description: string }>`
   - `featureSettingKey(key: FeatureKey): string` returns `feature.<key>`
   - `resolveFeatures(rows: { key: string; value: string }[], envAllows: FeatureMap): FeatureMap`
   - `loadFeatures(readRows: () => Promise<{ key: string; value: string }[]>, envAllows: FeatureMap): Promise<FeatureMap>`
 - Produces (`lib/features.ts`, server only):
-  - `featureEnv(): FeatureMap` (blog/organizations/apiKeys from `appConfig.features`, `newsletter: true`, `emailLogin: getEmailProviderName() !== "none"`)
+  - `featureEnv(): FeatureMap` (blog/organizations/apiKeys from `appConfig.features`, `newsletter: true`)
   - `getFeatures(): Promise<FeatureMap>` (30 s memory cache), `isFeatureOn(key: FeatureKey): Promise<boolean>`, `clearFeaturesCache(): void`
 
 - [ ] **Step 1: Write the failing tests** in `lib/features-shared.test.ts` (`node:test`, `assert/strict`, same style as `lib/callback-url.test.ts`). Names and assertions:
@@ -154,39 +150,8 @@ Inputs the spec implies but its sections do not spell out. Each has a test in th
 
 ---
 
-### Task 5: Sign in with email code
-
-**Files:**
-- Create: `lib/email-code-login.ts`, `lib/email-code-login.test.ts`, `components/email-code-login.tsx`
-- Modify: `lib/auth.ts`, `components/login-form.tsx`, `app/login/page.tsx`, `package.json` (`test` script)
-
-**Interfaces:**
-- Consumes: `isFeatureOn("emailLogin")` (Task 1); `authClient.emailOtp.sendVerificationOtp({ email, type: "sign-in" })` and `signIn.emailOtp({ email, otp, name })` from `lib/auth-client.ts`; `getRedirectUrl` from `actions/users/get-redirect-url`.
-- Produces (`lib/email-code-login.ts`):
-  - `type EmailCodeStep = "send" | "verify"`
-  - `type EmailCodeDecision = "allow" | "disabled" | "use-password" | "reset-unverified"`
-  - `emailCodeSignInDecision(input: { step: EmailCodeStep; flagOn: boolean; twoFactorFeatureOn: boolean; user: { twoFactorEnabled: boolean; emailVerified: boolean } | null }): EmailCodeDecision`. Order: flag off → `disabled`; step `send` → `allow`; no user → `allow`; 2FA feature on and user has 2FA → `use-password`; user not verified → `reset-unverified`; else `allow`.
-
-- [ ] **Step 1: Write the failing tests** in `lib/email-code-login.test.ts`:
-  - `flag off refuses both steps`: `send` and `verify` → `"disabled"`.
-  - `send step never depends on the account`: for users `null`, 2FA user, unverified user → all `"allow"` (same reply for every email).
-  - `verify step refuses a 2FA user`: → `"use-password"`.
-  - `verify step allows a 2FA user when the 2FA feature is off`: `twoFactorFeatureOn:false` → `"allow"`.
-  - `verify step flags an unverified user for reset`: → `"reset-unverified"`.
-  - `verify step allows unknown and normal users`: `null` and `{twoFactorEnabled:false,emailVerified:true}` → `"allow"`.
-- [ ] **Step 2: Run** `npx tsx --test lib/email-code-login.test.ts`. Expected: FAIL, module not found.
-- [ ] **Step 3: Implement `lib/email-code-login.ts`**; add the test file to the `test` script. Run again: 6 PASS.
-- [ ] **Step 4: Wire the server in `lib/auth.ts`.** In `hooks.before`, **before** the existing `if (ctx.path !== "/sign-up/email") return;` line, handle `ctx.path === "/email-otp/send-verification-otp"` when `ctx.body?.type === "sign-in"` (step `send`) and `ctx.path === "/sign-in/email-otp"` (step `verify`). Lowercase the body email, look up `prisma.user.findUnique({ where: { email }, select: { id: true, twoFactorEnabled: true, emailVerified: true } })`, call `emailCodeSignInDecision` with `flagOn: await isFeatureOn("emailLogin")` and `twoFactorFeatureOn: isTwoFactorEnabled`. `disabled` → `APIError("BAD_REQUEST", { message: "Sign in with email code is turned off." })`; `use-password` → `APIError("BAD_REQUEST", { message: "This account uses two factor sign in. Use your password instead." })`; `reset-unverified` → add the email to a module level `Set` (same pattern as `pendingWelcomeEmails`). Add `hooks.after` (`createAuthMiddleware`): for `/sign-in/email-otp`, when `ctx.context.newSession` exists and the email is in the set, delete that user's `providerId: "credential"` accounts and their sessions other than the new one; always remove the email from the set. A wrong code leaves the set entry unused and deletes nothing.
-- [ ] **Step 5: Implement `EmailCodeLogin`** (client, props `{ callbackUrl?: string; onUsePassword: () => void }`). Step 1: email field and "Send code" (calls `sendVerificationOtp`, then shows step 2 whatever the answer, so nothing reveals the account). Step 2: 6 digit code field (`inputMode="numeric"`, `autoComplete="one-time-code"`) and "Sign in" (calls `signIn.emailOtp({ email, otp, name: email.split("@")[0] })`; success redirects like the password login: `router.push(callbackUrl ?? (await getRedirectUrl()))`; errors in a `toast`). Links: "Send a new code" (3 per minute is the server limit, show its message) and "Use password instead". Use the same `Field`, `Input`, `Button` pieces as `login-form.tsx`.
-- [ ] **Step 6: Login page and form.** `app/login/page.tsx` passes `emailLoginEnabled={await isFeatureOn("emailLogin")}` to `LoginForm`. In `login-form.tsx` add the prop, a `mode` state (`"password" | "code"`), and an outline "Sign in with email code" button under the form (shown only when the prop is true); in `code` mode render `<EmailCodeLogin ... onUsePassword={() => setMode("password")} />` instead of the password form.
-- [ ] **Step 7: Check by hand** (dev server with the Mailpit inbox at `http://localhost:8025`): a verified user signs in with a code and lands on the dashboard; a new email creates an account with name = text before `@`; a user with 2FA gets the code, then is refused with the "use your password" message, and "send code" looked the same as for any other email; an unverified user with a password signs in with a code and then cannot sign in with the old password; a wrong code deletes nothing; with `emailLogin` off in Features the button is gone and `POST /api/auth/email-otp/send-verification-otp` with `type: "sign-in"` answers 400; with `EMAIL_PROVIDER=none` the flag shows locked.
-- [ ] **Step 8: Run** `npm test`, `npx tsc --noEmit`, `npx eslint lib components app`. Expected: clean.
-- [ ] **Step 9: Commit** `feat: sign in with an email code`.
-
----
-
-### Task 6: Final check and PR
+### Task 5: Final check and PR
 
 - [ ] **Step 1:** `npm test`, `npx tsc --noEmit`, `npm run lint`, `npm run env:check`. Expected: pass, no env differences.
-- [ ] **Step 2:** Update the README feature tables (one row each for feature flags, newsletter, email code login) and add `FEATURE_*` notes only where they already exist.
+- [ ] **Step 2:** Update the README feature tables (one row each for feature flags and newsletter) and add `FEATURE_*` notes only where they already exist.
 - [ ] **Step 3:** Push the branch and open the PR with `gh pr create`. The description lists what was built, what was checked by hand, and plainly what was not tested. Reply with the PR link and stop. Merge only when the user says "merge".

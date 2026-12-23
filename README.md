@@ -7,7 +7,7 @@
   <h1>Next.js SaaS Boilerplate</h1>
 
   <p><strong>Ship your SaaS in days, not months.</strong></p>
-  <p>The open-source, production-ready starter kit with auth, payments, admin dashboard, blog CMS, RBAC, email system, and 50+ components — so you can focus on what makes your product unique.</p>
+  <p>The open-source, production-ready starter kit with auth (email, Google, 2FA), Stripe billing, admin dashboard, blog CMS, RBAC, email system (Resend or SMTP), Turnstile captcha, and 50+ components — so you can focus on what makes your product unique.</p>
 
   <p>
     <a href="https://github.com/habibjutt/nextjs_boilerplate/stargazers"><img src="https://img.shields.io/github/stars/habibjutt/nextjs_boilerplate?style=for-the-badge&logo=github&color=yellow" alt="Stars" /></a>&nbsp;
@@ -24,6 +24,7 @@
     <img src="https://img.shields.io/badge/Tailwind_CSS-4-38B2AC?style=flat-square&logo=tailwind-css&logoColor=white" alt="Tailwind CSS" />&nbsp;
     <img src="https://img.shields.io/badge/Prisma-7-2D3748?style=flat-square&logo=prisma" alt="Prisma" />&nbsp;
     <img src="https://img.shields.io/badge/Stripe-Payments-635BFF?style=flat-square&logo=stripe&logoColor=white" alt="Stripe" />&nbsp;
+    <img src="https://img.shields.io/badge/Resend-Email-000000?style=flat-square&logo=resend&logoColor=white" alt="Resend" />&nbsp;
     <img src="https://img.shields.io/badge/PostgreSQL-Database-336791?style=flat-square&logo=postgresql&logoColor=white" alt="PostgreSQL" />&nbsp;
     <img src="https://img.shields.io/badge/shadcn/ui-Components-000000?style=flat-square&logo=shadcnui" alt="shadcn/ui" />
   </p>
@@ -41,7 +42,7 @@
 
 <br />
 
-> **Stop rebuilding the same SaaS infrastructure from scratch.** This boilerplate includes authentication (email, OAuth, 2FA), Stripe payments & subscriptions, a full admin dashboard, blog CMS, transactional email system, RBAC, and 50+ production-ready UI components — all wired together and ready to deploy.
+> **Stop rebuilding the same SaaS infrastructure from scratch.** This boilerplate includes authentication (email, Google sign in, 2FA), Stripe payments & subscriptions, Cloudflare Turnstile captcha, Resend email, S3 file uploads, a full admin dashboard, blog CMS, transactional email system, RBAC, and 50+ production-ready UI components — all wired together and ready to deploy.
 
 <br />
 
@@ -69,13 +70,15 @@
 | Feature | Description |
 |---------|-------------|
 | **Email & Password** | Secure signup/login with email verification |
-| **OAuth** | One-click Google sign-in (switch on by setting the keys; GitHub is planned) |
+| **Sign in with Google** | One click on `/login` and `/signup`. Switches on when `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set (GitHub is planned) |
+| **Back to the page you asked for** | A visitor who is not logged in is sent to `/login` and returned to the page after login (password, 2FA and Google) |
 | **Two-Factor Auth (2FA)** | TOTP-based 2FA with QR code setup |
 | **Account deletion & data export** | Self-service delete (password + emailed link, cancels Stripe, erases email-keyed data) and JSON export at `/api/user/export` |
 | **OTP Verification** | Email-based one-time password verification |
 | **Session Management** | Secure sessions with automatic token refresh |
 | **Password Recovery** | Forgot password & reset password flow |
-| **Rate Limiting** | IP-based rate limiting on auth endpoints |
+| **Rate Limiting** | IP-based rate limiting on auth endpoints and the contact form |
+| **Captcha** | Optional Cloudflare Turnstile on the contact form. Switches on when `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` are set |
 | **Security Headers** | CSP, HSTS, X-Frame-Options, and more |
 | **Audit Logging** | Track auth events, payments, and security incidents |
 | **RBAC** | Granular role-based access control with custom permissions |
@@ -84,12 +87,13 @@
 
 | Feature | Description |
 |---------|-------------|
-| **Stripe Integration** | Stripe Checkout, USD only, card required |
+| **Stripe Integration** | Stripe Checkout, USD only, card required. Optional: billing switches on when `STRIPE_SECRET_KEY` is set |
+| **Billing portal and invoices** | Customers update their card and download invoices (Stripe billing portal and in app invoice list) |
 | **Plans from the admin panel** | Name, monthly and yearly price, trial days and features per plan. Stripe products and prices are created for you |
 | **Feature gating** | `can(userId, "feature")` and `limitFor(userId, "feature")`. Features live in `lib/entitlements/catalog.ts`, each plan sets its values (and different values during the trial) in the admin panel |
 | **Free trial** | Per plan, once per customer, with a reminder email before it ends |
 | **Change plan** | Upgrade (prorated charge), downgrade (credit), monthly to yearly, cancel and resume |
-| **Webhook Handling** | Signed, durable event store, safe to retry and replay |
+| **Webhook Handling** | Signed, durable event store, safe to retry and replay. Refunds and disputes update the stored payment |
 | **Emails** | Trial started and ending, receipts (first charge and every renewal), payment failed, plan changed, cancellation |
 | **Admin dashboard** | Real numbers: customers per plan, paid, on trial, trials expired, past due, MRR, revenue |
 
@@ -103,6 +107,10 @@
 | **Permission System** | Fine-grained permissions for every feature |
 | **Organization Support** | Multi-tenant org management with member roles |
 | **Dashboard Analytics** | Interactive charts with Recharts |
+| **Emails** | See every email the app sends, switch one off, edit its wording with a live preview, send a test to yourself |
+| **Contact enquiries** | Messages from the contact form with status (new, read, replied) and filters |
+| **Plans** | Create plans and prices, Stripe products are created for you |
+| **Logs** | Audit log of payments, security events and user actions |
 | **Settings Panel** | App-wide configuration management |
 | **Data Tables** | Sortable, filterable, paginated tables with drag-to-reorder columns |
 
@@ -110,10 +118,12 @@
 
 | Feature | Description |
 |---------|-------------|
-| **Transactional Email** | Pick the provider from `.env`: `EMAIL_PROVIDER=smtp` (Nodemailer), `resend` (Resend API) or `none` |
+| **Transactional Email** | Pick the provider from `.env`: `EMAIL_PROVIDER=resend` (Resend API), `smtp` (Nodemailer) or `none` |
+| **Resend** | Set `RESEND_API_KEY` and an `EMAIL_FROM` on a domain you verified in Resend. Checked live with `npm run test:email` |
+| **SMTP and local inbox** | Any SMTP server, and a bundled Mailpit inbox at `http://localhost:8025` so nothing reaches real mailboxes while developing |
 | **Email verification** | 6-digit code emailed at sign-up; required before sign-in (unverified users are sent back to `/verify-email`) |
-| **Sign in with Google** | Appears on `/login` and `/signup` once `GOOGLE_CLIENT_ID` + `GOOGLE_CLIENT_SECRET` are set |
-| **11 Email Templates** | Beautiful HTML templates for every event |
+| **17 emails** | HTML emails for every event, all editable from the admin panel |
+| **Marketing opt out** | Each user can switch marketing emails off in their profile, and every marketing email has an unsubscribe link |
 | **Welcome Email** | Sent after email verification |
 | **OTP Email** | Verification codes with branded templates |
 | **Password Reset** | Secure reset links with expiry |
@@ -134,6 +144,7 @@
 | **Loading States** | Skeleton loaders and spinners throughout |
 | **Error Handling** | Custom error boundaries, 404, and error pages |
 | **Toast Notifications** | Sonner-based notification system |
+| **Profile picture upload** | Upload to any S3 compatible storage (AWS S3, Cloudflare R2, MinIO). Switches on when the `S3_*` variables are set |
 
 ### 📈 SEO & Analytics
 
@@ -141,9 +152,8 @@
 |---------|-------------|
 | **SEO Optimized** | Dynamic sitemap.ts & robots.ts |
 | **Open Graph** | OG and Twitter Card meta tags |
-| **PostHog** | Product analytics integration |
-| **Google Analytics** | GA4 measurement support |
-| **Plausible** | Privacy-friendly analytics option |
+| **PostHog** | Product analytics (set `NEXT_PUBLIC_POSTHOG_KEY`) |
+| **Cookie consent** | Consent banner on the public pages. GA4 and Plausible IDs are read from `.env`, but no script for them is added yet |
 
 ### 🏗 Developer Experience
 
@@ -155,8 +165,28 @@
 | **Server Actions** | 30+ server actions for all CRUD operations |
 | **Server Components** | RSC-first architecture, minimal client JS |
 | **API Keys** | Generate and manage API keys per user |
-| **CLI Scripts** | Admin setup, plan seeding, subscription sync |
+| **CLI Scripts** | Admin setup, permission setup, subscription sync, `.env` check |
+| **Tests** | Unit tests (`npm test`), live billing proof on Stripe test clocks, live redirect test, live email provider test |
 | **ESLint** | Pre-configured linting |
+
+<br />
+
+## 🔌 Services this boilerplate uses
+
+The database and one email provider (Resend or SMTP) are needed, because sign up sends a code. Every other service is optional: leave its variables empty and that feature stays off, the rest of the app works.
+
+| Service | What it does here | Switches on when | Details |
+|---------|-------------------|------------------|---------|
+| **PostgreSQL** | The database (Prisma) | Always needed | `DATABASE_URL` |
+| **Stripe** | Subscriptions, trials, billing portal, invoices, refunds and disputes | `STRIPE_SECRET_KEY` is set | [Testing billing locally](#testing-billing-locally) |
+| **Google sign in** | One click login and signup | `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set | Redirect URI: `<APP_URL>/api/auth/callback/google` |
+| **Cloudflare Turnstile** | Captcha on the contact form | `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` are set | Free keys from the Cloudflare dashboard (Turnstile). Add your domains to the widget |
+| **Resend** | Sending email in production (verification codes, receipts, resets) | `RESEND_API_KEY` is set, or `EMAIL_PROVIDER=resend` | Verify your sending domain in Resend and use it in `EMAIL_FROM` |
+| **SMTP (Nodemailer)** | Sending email through any SMTP server, or the local Mailpit inbox | `SMTP_HOST` is set, or `EMAIL_PROVIDER=smtp` | Mailpit catches local email at `http://localhost:8025` |
+| **S3 storage** | Profile picture uploads | `S3_BUCKET`, `S3_ACCESS_KEY_ID` and `S3_SECRET_ACCESS_KEY` are set | Works with AWS S3, Cloudflare R2, MinIO, Backblaze |
+| **PostHog** | Product analytics | `NEXT_PUBLIC_POSTHOG_KEY` is set | Add `NEXT_PUBLIC_POSTHOG_HOST` for the EU cloud |
+
+`.env` and `.env.example` list the same variables. Run `npm run env:check` to see any difference.
 
 <br />
 
@@ -200,7 +230,7 @@ npm run setup:admin         # interactive: creates your Super Admin
 npm run dev
 ```
 
-Open **[http://localhost:3000](http://localhost:3000)**. If you use Stripe, replace the placeholder Stripe IDs in `scripts/seed-plans.ts` with your real price/product IDs, then run `npm run seed:plans`.
+Open **[http://localhost:3000](http://localhost:3000)**. If you use Stripe, add your keys to `.env`, sign in as admin and create your plans under **Plans**. Stripe products and prices are created for you.
 
 > **Changing the schema later:** edit `prisma/schema.prisma`, run `npx prisma migrate dev --name what_changed`, and commit the new folder under `prisma/migrations`.
 
@@ -225,6 +255,12 @@ Open **[http://localhost:3000](http://localhost:3000)**. If you use Stripe, repl
     <td align="center" width="96"><img src="https://zod.dev/logo.svg" width="48" height="48" alt="Zod" /><br /><strong>Zod</strong><br /><sub>Validation</sub></td>
     <td align="center" width="96"><img src="https://tiptap.dev/favicon.ico" width="48" height="48" alt="Tiptap" /><br /><strong>Tiptap</strong><br /><sub>Rich Text Editor</sub></td>
   </tr>
+  <tr>
+    <td align="center" width="96"><img src="https://cdn.simpleicons.org/resend" width="48" height="48" alt="Resend" /><br /><strong>Resend</strong><br /><sub>Email API</sub></td>
+    <td align="center" width="96"><img src="https://cdn.simpleicons.org/google" width="48" height="48" alt="Google" /><br /><strong>Google</strong><br /><sub>Sign in</sub></td>
+    <td align="center" width="96"><img src="https://skillicons.dev/icons?i=cloudflare" width="48" height="48" alt="Cloudflare" /><br /><strong>Turnstile</strong><br /><sub>Captcha</sub></td>
+    <td align="center" width="96"><img src="https://skillicons.dev/icons?i=aws" width="48" height="48" alt="S3" /><br /><strong>S3</strong><br /><sub>File storage</sub></td>
+  </tr>
 </table>
 
 <br />
@@ -246,6 +282,8 @@ cp .env.example .env
 | `NEXT_PUBLIC_APP_NAME` | ✅ | Your app name (shown in UI & emails) |
 | `NEXT_PUBLIC_APP_URL` | ✅ | Public URL (e.g., `http://localhost:3000`) |
 | `NEXT_PUBLIC_APP_DESCRIPTION` | ❌ | App description for meta tags |
+| `NEXT_PUBLIC_APP_LOGO` | ❌ | Logo path (default `/logo.png`) |
+| `SUPPORT_EMAIL` | ❌ | Support address shown in the app (falls back to `EMAIL_FROM`) |
 | **Database** | | |
 | `DATABASE_URL` | ✅ | PostgreSQL connection string |
 | **Authentication** | | |
@@ -269,8 +307,15 @@ cp .env.example .env
 | **OAuth (optional)** | | |
 | `GOOGLE_CLIENT_ID` | ❌ | Google OAuth client ID. Redirect URI to register: `<APP_URL>/api/auth/callback/google` |
 | `GOOGLE_CLIENT_SECRET` | ❌ | Google OAuth client secret |
+| **File uploads (optional)** | | |
+| `S3_BUCKET` | ❌ | Bucket for profile pictures |
+| `S3_ACCESS_KEY_ID` / `S3_SECRET_ACCESS_KEY` | ❌ | Access keys for the bucket |
+| `S3_REGION` | ❌ | Region (default `us-east-1`) |
+| `S3_ENDPOINT` | ❌ | Only for R2, MinIO and other non AWS storage |
+| `S3_PUBLIC_URL` | ❌ | CDN or custom domain the browser reads files from |
 | **Analytics (optional)** | | |
 | `NEXT_PUBLIC_POSTHOG_KEY` | ❌ | PostHog project API key |
+| `NEXT_PUBLIC_POSTHOG_HOST` | ❌ | PostHog host (US or EU cloud) |
 | `NEXT_PUBLIC_GA_MEASUREMENT_ID` | ❌ | Google Analytics 4 measurement ID |
 | `NEXT_PUBLIC_PLAUSIBLE_DOMAIN` | ❌ | Plausible analytics domain |
 
@@ -291,6 +336,10 @@ nextjs_boilerplate/
 │   │   │   ├── roles/            #   ├── Role management
 │   │   │   ├── permissions/      #   ├── Permission management
 │   │   │   ├── organizations/    #   ├── Organization management
+│   │   │   ├── plans/            #   ├── Plans and prices (Stripe)
+│   │   │   ├── emails/           #   ├── Email templates, on/off and wording
+│   │   │   ├── enquiries/        #   ├── Contact form messages
+│   │   │   ├── logs/             #   ├── Audit log
 │   │   │   ├── settings/         #   └── App settings
 │   │   │   └── account/          #   └── Admin account
 │   │   ├── profile/              # User profile & settings
@@ -300,6 +349,8 @@ nextjs_boilerplate/
 │   │   ├── auth/[...all]/        #   ├── Better Auth endpoints
 │   │   ├── webhooks/stripe/      #   ├── Stripe webhooks
 │   │   ├── api-keys/             #   ├── API key management
+│   │   ├── upload/               #   ├── Profile picture upload (S3)
+│   │   ├── unsubscribe/          #   ├── Marketing email unsubscribe link
 │   │   └── health/               #   └── Health check
 │   ├── blog/                     # 📝 Public blog
 │   ├── login/                    # Auth pages
@@ -336,7 +387,12 @@ nextjs_boilerplate/
 │   ├── auth.ts                   # Better Auth config
 │   ├── prisma.ts                 # Prisma client
 │   ├── email-service.ts          # Email sending
-│   ├── email-templates/          # 11 HTML email templates
+│   ├── email/                    # Email registry, rendering and admin edits
+│   ├── email-templates/          # HTML email layouts
+│   ├── entitlements/             # can() and limitFor() plan features
+│   ├── turnstile.ts              # Captcha check (Cloudflare Turnstile)
+│   ├── storage.ts                # S3 compatible uploads
+│   ├── callback-url.ts           # Safe return to page after login
 │   ├── payments/stripe/          # Stripe config & plans
 │   ├── security/                 # Rate limiter, audit logger
 │   ├── permissions.ts            # RBAC helpers
@@ -348,12 +404,14 @@ nextjs_boilerplate/
 │
 ├── scripts/                      # CLI utilities
 │   ├── create-admin.ts           # Create admin user
-│   ├── seed-plans.ts             # Seed Stripe plans
+│   ├── create-email-permissions.ts # Permissions for the Emails screens
 │   ├── sync-subscriptions.ts     # Sync subscription states
 │   └── ...                       # More utilities
 │
 ├── prisma/
 │   └── schema.prisma             # Database schema
+│
+├── proxy.ts                      # Passes the requested page to the login redirect
 │
 └── types/                        # TypeScript definitions
 ```
@@ -433,9 +491,11 @@ Webhook events: refunds and disputes (`charge.refunded`, `charge.dispute.created
 | `npm run setup:admin` | Create an admin user |
 | `npm run setup:plan-permissions` | Give Super Admin the permissions for the Plans screens |
 | `npm run setup:email-permissions` | Give Super Admin the permissions for the Emails screens |
+| `npm run setup:contact-permissions` | Give Super Admin the permissions for the Enquiries screens |
 | `npm run setup:stripe-portal` | Create the Stripe billing portal configuration (card and invoices only) |
 | `npm run sync:subscriptions` | Re-sync every subscription from Stripe |
 | `npm test` | Unit tests (needs the database and Stripe test keys) |
+| `npm run env:check` | Compare `.env` and `.env.example` (`-- --fix` adds the missing variables to `.env`) |
 | `npm run test:routes` | Live check that private pages send visitors to login and back (needs the app running; `PW_CHANNEL=chrome` uses your installed Chrome) |
 | `npm run test:billing` | End to end billing proof on Stripe test clocks (see below) |
 | `npm run test:email -- you@example.com` | Live check of the SMTP / Resend switch: sends one real email through Resend (set `RESEND_TEST_FROM` to a verified domain address) |

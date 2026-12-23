@@ -13,6 +13,10 @@ Every admin list page (`/users`, `/blogs`, `/roles`, `/permissions`, `/plans`, `
 * Lists that load from the server through URL params (no client state) reuse `components/list-filters.tsx`, `components/list-pagination.tsx` and `lib/list-url.ts`. Lists with client state follow `users/page.tsx` and its `filters.tsx`.
 * Dates use `formatDate` from `lib/utils`.
 
+## Keep .env and .env.example the same
+
+Every variable the app reads is listed in `.env.example`, and also in your local `.env`, so you can see what is available. When you add a variable, add it to both. `npm run env:check` lists the differences, and `npm run env:check -- --fix` adds the missing ones to `.env`.
+
 ## Use the library that is already installed
 
 Before you build an input, validator, picker, table or any helper by hand, check `package.json` and `components/ui/`. If the project already has a library or a wrapper for it, use that. Do not write a second version.

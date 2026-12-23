@@ -39,3 +39,13 @@ test("organization schema uses the admin company name and address; no invented p
   assert.equal("offers" in softwareAppSchema(), false);
   assert.deepEqual((articleSchema({ title: "T", description: "D", slug: "s", publishedAt: "x", image: "https://i/c.jpg" }) as Record<string, any>).image, ["https://i/c.jpg"]);
 });
+
+import { blogSchema } from "./blog-validation";
+test("blog meta title and description are optional, trimmed and limited", () => {
+  const base = { title: "T", slug: "t", content: "<p>x</p>" };
+  const ok = blogSchema.parse({ ...base, metaTitle: "  Hi  ", metaDescription: "" });
+  assert.equal(ok.metaTitle, "Hi");
+  assert.equal(ok.metaDescription, undefined);
+  assert.equal(blogSchema.safeParse({ ...base, metaTitle: "x".repeat(71) }).success, false);
+  assert.equal(blogSchema.safeParse({ ...base, metaDescription: "x".repeat(161) }).success, false);
+});

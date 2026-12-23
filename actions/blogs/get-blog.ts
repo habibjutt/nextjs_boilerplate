@@ -20,6 +20,8 @@ export async function getBlog(id: string) {
         slug: true,
         content: true,
         excerpt: true,
+        metaTitle: true,
+        metaDescription: true,
         coverImage: true,
         author: {
           select: {

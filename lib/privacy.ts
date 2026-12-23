@@ -87,7 +87,7 @@ export async function buildUserExport(userId: string) {
       apiKeys: { select: { name: true, keyPrefix: true, createdAt: true, lastUsedAt: true, expiresAt: true, revokedAt: true } },
       ownedOrganizations: { select: { name: true, slug: true, description: true, createdAt: true } },
       organizationMemberships: { select: { role: true, joinedAt: true, organization: { select: { name: true, slug: true } } } },
-      blogs: { select: { title: true, slug: true, excerpt: true, content: true, tags: true, published: true, publishedAt: true, createdAt: true } },
+      blogs: { select: { title: true, slug: true, excerpt: true, metaTitle: true, metaDescription: true, content: true, tags: true, published: true, publishedAt: true, createdAt: true } },
       emailChangeRequests: { select: { newEmail: true, createdAt: true, expiresAt: true } },
     },
   });

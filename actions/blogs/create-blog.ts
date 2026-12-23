@@ -10,6 +10,8 @@ interface CreateBlogInput {
   slug: string;
   content: string;
   excerpt?: string;
+  metaTitle?: string;
+  metaDescription?: string;
   coverImage?: string;
   published?: boolean;
   tags?: string[];
@@ -28,7 +30,7 @@ export async function createBlog(data: CreateBlogInput) {
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? 'Invalid blog data' };
   }
-  const { title, slug, content, excerpt, coverImage, tags } = parsed.data;
+  const { title, slug, content, excerpt, metaTitle, metaDescription, coverImage, tags } = parsed.data;
   const published = data.published ?? false;
 
   try {
@@ -48,6 +50,8 @@ export async function createBlog(data: CreateBlogInput) {
         slug,
         content,
         excerpt: excerpt || null,
+        metaTitle: metaTitle || null,
+        metaDescription: metaDescription || null,
         coverImage: coverImage || null,
         authorId: session.user.id,
         published,

@@ -14,6 +14,7 @@ import { IconArrowLeft } from '@tabler/icons-react';
 import { z } from 'zod';
 import { TiptapEditor } from '@/components/tiptap-editor';
 import { CoverImageField } from '@/components/cover-image-field';
+import { BlogSeoFields } from '@/components/blog-seo-fields';
 import { Badge } from '@/components/ui/badge';
 import { IconX } from '@tabler/icons-react';
 
@@ -23,6 +24,8 @@ export default function NewBlogPage() {
     slug: z.string().min(1, "Slug is required"),
     content: z.string().min(1, "Content is required"),
     excerpt: z.string().optional(),
+    metaTitle: z.string().max(70, "Meta title must be at most 70 characters").optional(),
+    metaDescription: z.string().max(160, "Meta description must be at most 160 characters").optional(),
     coverImage: z.string().url("Invalid URL").optional().or(z.literal('')),
   });
 
@@ -34,6 +37,8 @@ export default function NewBlogPage() {
   const [slug, setSlug] = useState('');
   const [content, setContent] = useState('');
   const [excerpt, setExcerpt] = useState('');
+  const [metaTitle, setMetaTitle] = useState('');
+  const [metaDescription, setMetaDescription] = useState('');
   const [coverImage, setCoverImage] = useState('');
   const [published, setPublished] = useState(false);
   const [tags, setTags] = useState<string[]>([]);
@@ -78,6 +83,8 @@ export default function NewBlogPage() {
       slug,
       content,
       excerpt,
+      metaTitle,
+      metaDescription,
       coverImage,
     });
 
@@ -87,6 +94,8 @@ export default function NewBlogPage() {
       if (errors.fieldErrors.slug) toast.error(errors.fieldErrors.slug[0]);
       if (errors.fieldErrors.content) toast.error(errors.fieldErrors.content[0]);
       if (errors.fieldErrors.excerpt) toast.error(errors.fieldErrors.excerpt[0]);
+      if (errors.fieldErrors.metaTitle) toast.error(errors.fieldErrors.metaTitle[0]);
+      if (errors.fieldErrors.metaDescription) toast.error(errors.fieldErrors.metaDescription[0]);
       if (errors.fieldErrors.coverImage) toast.error(errors.fieldErrors.coverImage[0]);
       return;
     }
@@ -99,6 +108,8 @@ export default function NewBlogPage() {
         slug,
         content,
         excerpt: excerpt || undefined,
+        metaTitle: metaTitle || undefined,
+        metaDescription: metaDescription || undefined,
         coverImage: coverImage || undefined,
         published,
         tags,
@@ -204,6 +215,15 @@ export default function NewBlogPage() {
                   </div>
 
                   <CoverImageField value={coverImage} onChange={setCoverImage} />
+
+                  <BlogSeoFields
+                    title={title}
+                    excerpt={excerpt}
+                    metaTitle={metaTitle}
+                    metaDescription={metaDescription}
+                    onMetaTitle={setMetaTitle}
+                    onMetaDescription={setMetaDescription}
+                  />
 
                   <div className="grid gap-2">
                     <Label htmlFor="tags">

@@ -242,7 +242,7 @@ model Payment {
   stripePaymentId   String   @unique
   amount            Int      // Amount in cents
   currency          String   @default("usd")
-  status            String   // succeeded, pending, failed
+  status            String   // succeeded, pending, failed, refunded, partially_refunded, disputed, dispute_lost
   description       String?
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
@@ -257,6 +257,8 @@ model Blog {
   slug        String   @unique
   content     String   @db.Text // Rich text content from Tiptap
   excerpt     String?  @db.Text
+  metaTitle       String? // search engine title; empty = title
+  metaDescription String? // search engine description; empty = excerpt
   coverImage  String?
   authorId    String
   author      User     @relation(fields: [authorId], references: [id], onDelete: Cascade)

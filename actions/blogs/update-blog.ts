@@ -12,6 +12,8 @@ interface UpdateBlogInput {
   slug: string;
   content: string;
   excerpt?: string;
+  metaTitle?: string;
+  metaDescription?: string;
   coverImage?: string;
   published?: boolean;
   tags?: string[];
@@ -29,7 +31,7 @@ export async function updateBlog(data: UpdateBlogInput) {
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? 'Invalid blog data' };
   }
-  const { title, slug, content, excerpt, coverImage, tags } = parsed.data;
+  const { title, slug, content, excerpt, metaTitle, metaDescription, coverImage, tags } = parsed.data;
 
   try {
     // Check if blog exists
@@ -61,6 +63,8 @@ export async function updateBlog(data: UpdateBlogInput) {
       slug,
       content,
       excerpt: excerpt ?? null,
+      metaTitle: metaTitle ?? null,
+      metaDescription: metaDescription ?? null,
       coverImage: coverImage ?? null,
       published,
       tags,

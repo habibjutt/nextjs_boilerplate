@@ -22,15 +22,15 @@ export async function generateMetadata({ params }: BlogPostPageProps): Promise<M
   const post = await prisma.blog.findUnique({
     // Drafts must not leak their title/excerpt through <head>
     where: { slug, published: true },
-    select: { title: true, excerpt: true, content: true, coverImage: true, publishedAt: true, updatedAt: true, tags: true, author: { select: { name: true } } },
+    select: { title: true, excerpt: true, metaTitle: true, metaDescription: true, content: true, coverImage: true, publishedAt: true, updatedAt: true, tags: true, author: { select: { name: true } } },
   })
 
   if (!post) return { title: "Post not found", robots: { index: false } }
 
-  // Admin fields: title, excerpt (meta description, else the start of the text), tags (keywords), cover image (social image)
+  // Admin fields: meta title (else title), meta description (else excerpt, else the start of the text), tags (keywords), cover image (social image)
   return seoMeta({
-    title: post.title,
-    description: post.excerpt?.trim() || descriptionFromHtml(post.content),
+    title: post.metaTitle?.trim() || post.title,
+    description: post.metaDescription?.trim() || post.excerpt?.trim() || descriptionFromHtml(post.content),
     path: `/blog/${slug}`,
     keywords: post.tags,
     tags: post.tags,
@@ -63,7 +63,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
         data={[
           articleSchema({
             title: post.title,
-            description: post.excerpt?.trim() || descriptionFromHtml(post.content),
+            description: post.metaDescription?.trim() || post.excerpt?.trim() || descriptionFromHtml(post.content),
             image: post.coverImage ?? undefined,
             slug: post.slug,
             authorName: post.author?.name ?? undefined,

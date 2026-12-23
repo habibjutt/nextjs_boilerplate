@@ -2,12 +2,14 @@
 
 import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
-import { stripe } from "@/lib/payments/stripe/config";
+import { stripe, isStripeEnabled, BILLING_DISABLED } from "@/lib/payments/stripe/config";
+import { appConfig } from "@/lib/config";
 import { prisma } from "@/lib/prisma";
 import { auditLogger, AuditEventType } from "@/lib/security/audit-logger";
 import { getClientIdentifier } from "@/lib/security/rate-limiter";
 
 export const createBillingPortalSession = async () => {
+  if (!isStripeEnabled) return { error: BILLING_DISABLED };
   const requestHeaders = await headers();
   const clientIp = getClientIdentifier(requestHeaders);
   
@@ -50,7 +52,7 @@ export const createBillingPortalSession = async () => {
       customer: user.stripeCustomerId,
       // optional: the portal configuration made by `npm run setup:stripe-portal` (card + invoices only)
       ...(process.env.STRIPE_PORTAL_CONFIGURATION_ID ? { configuration: process.env.STRIPE_PORTAL_CONFIGURATION_ID } : {}),
-      return_url: `${process.env.NEXT_PUBLIC_APP_URL}/billing`,
+      return_url: `${appConfig.url}/billing`,
     });
 
     auditLogger.logPayment(

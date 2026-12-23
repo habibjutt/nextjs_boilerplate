@@ -14,6 +14,7 @@ import { Separator } from "@/components/ui/separator";
 import { Header } from "@/components/header";
 import { Footer } from "@/components/footer";
 import { Mail, User, Calendar, LogOut } from "lucide-react";
+import { useBillingEnabled } from "@/components/billing-provider";
 
 interface Session {
   user: {
@@ -31,6 +32,7 @@ interface Session {
 }
 
 export function DashboardContent({ session }: { session: Session }) {
+  const billingEnabled = useBillingEnabled();
   const getInitials = (name: string) => {
     return name
       .split(" ")
@@ -163,12 +165,14 @@ export function DashboardContent({ session }: { session: Session }) {
                   <span>Edit Profile</span>
                 </a>
               </Button>
-              <Button variant="outline" className="h-auto flex-col gap-2 p-4" asChild>
-                <a href="/billing">
-                  <Mail className="h-6 w-6" />
-                  <span>Billing</span>
-                </a>
-              </Button>
+              {billingEnabled && (
+                <Button variant="outline" className="h-auto flex-col gap-2 p-4" asChild>
+                  <a href="/billing">
+                    <Mail className="h-6 w-6" />
+                    <span>Billing</span>
+                  </a>
+                </Button>
+              )}
               <Button variant="outline" className="h-auto flex-col gap-2 p-4" asChild>
                 <a href="/dashboard">
                   <User className="h-6 w-6" />

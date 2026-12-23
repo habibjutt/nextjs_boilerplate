@@ -2,13 +2,14 @@
 
 import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
-import { stripe } from "@/lib/payments/stripe/config";
+import { stripe, isStripeEnabled, BILLING_DISABLED } from "@/lib/payments/stripe/config";
 import { prisma } from "@/lib/prisma";
 import { syncSubscription } from "@/lib/payments/stripe/sync";
 import { auditLogger, AuditEventType } from "@/lib/security/audit-logger";
 import { getClientIdentifier } from "@/lib/security/rate-limiter";
 
 export const cancelSubscription = async (subscriptionId: string) => {
+  if (!isStripeEnabled) return { error: BILLING_DISABLED };
   const requestHeaders = await headers();
   const clientIp = getClientIdentifier(requestHeaders);
   

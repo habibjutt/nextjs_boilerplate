@@ -18,6 +18,7 @@ import { signOut, useSession } from "@/lib/auth-client";
 import { toast } from "sonner";
 import { User, CreditCard, LogOut, LayoutDashboard, Menu, X } from "lucide-react";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { useBillingEnabled } from "@/components/billing-provider";
 
 interface HeaderProps {
   user?: {
@@ -29,6 +30,7 @@ interface HeaderProps {
 }
 
 export function Header({ user: userProp, isAdmin }: HeaderProps) {
+  const billingEnabled = useBillingEnabled();
   // Pages that cannot read the session on the server (404, error boundary) pass no user: fall back to the client session
   const { data: session } = useSession();
   const user = userProp === undefined ? session?.user : userProp;
@@ -111,12 +113,14 @@ export function Header({ user: userProp, isAdmin }: HeaderProps) {
                     Profile
                   </Link>
                 </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                  <Link href="/billing" className="cursor-pointer">
-                    <CreditCard className="mr-2 h-4 w-4" />
-                    Billing
-                  </Link>
-                </DropdownMenuItem>
+                {billingEnabled && (
+                  <DropdownMenuItem asChild>
+                    <Link href="/billing" className="cursor-pointer">
+                      <CreditCard className="mr-2 h-4 w-4" />
+                      Billing
+                    </Link>
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={handleSignOut} className="cursor-pointer text-red-400 focus:text-red-400">
                   <LogOut className="mr-2 h-4 w-4" />
@@ -215,17 +219,19 @@ export function Header({ user: userProp, isAdmin }: HeaderProps) {
                       Profile
                     </Link>
                   </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    asChild
-                    onClick={() => setIsMobileMenuOpen(false)}
-                  >
-                    <Link href="/billing">
-                      <CreditCard className="mr-2 h-4 w-4" />
-                      Billing
-                    </Link>
-                  </Button>
+                  {billingEnabled && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      asChild
+                      onClick={() => setIsMobileMenuOpen(false)}
+                    >
+                      <Link href="/billing">
+                        <CreditCard className="mr-2 h-4 w-4" />
+                        Billing
+                      </Link>
+                    </Button>
+                  )}
                   <Button
                     variant="ghost"
                     size="sm"

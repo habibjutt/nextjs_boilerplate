@@ -32,6 +32,7 @@ import { signOut } from "@/lib/auth-client"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import Link from "next/link"
+import { useBillingEnabled } from "@/components/billing-provider"
 
 export function NavUser({
   user,
@@ -44,6 +45,7 @@ export function NavUser({
   }
 }) {
   const { isMobile } = useSidebar()
+  const billingEnabled = useBillingEnabled()
   const router = useRouter()
 
   async function handleSignOut() {
@@ -106,12 +108,14 @@ export function NavUser({
                   Account
                 </Link>
               </DropdownMenuItem>
-              <DropdownMenuItem asChild>
-                <Link href="/billing" className="cursor-pointer">
-                  <IconCreditCard />
-                  Billing
-                </Link>
-              </DropdownMenuItem>
+              {billingEnabled && (
+                <DropdownMenuItem asChild>
+                  <Link href="/billing" className="cursor-pointer">
+                    <IconCreditCard />
+                    Billing
+                  </Link>
+                </DropdownMenuItem>
+              )}
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={handleSignOut} className="cursor-pointer">

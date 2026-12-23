@@ -5,6 +5,8 @@ import { CookieConsent } from "@/components/cookie-consent";
 import { PostHogConsent } from "@/components/posthog-provider";
 import { ThemeProvider } from "@/components/theme-provider";
 import { SiteSettingsProvider } from "@/components/site-settings-provider";
+import { BillingProvider } from "@/components/billing-provider";
+import { isStripeEnabled } from "@/lib/payments/stripe/config";
 import { appConfig } from "@/lib/config";
 import { getSiteSettings } from "@/lib/site-settings";
 import "./globals.css";
@@ -115,10 +117,12 @@ export default async function RootLayout({
           disableTransitionOnChange
         >
           <SiteSettingsProvider settings={settings}>
-            <PostHogConsent />
-            {children}
-            <Toaster />
-            <CookieConsent />
+            <BillingProvider enabled={isStripeEnabled}>
+              <PostHogConsent />
+              {children}
+              <Toaster />
+              <CookieConsent />
+            </BillingProvider>
           </SiteSettingsProvider>
         </ThemeProvider>
       </body>

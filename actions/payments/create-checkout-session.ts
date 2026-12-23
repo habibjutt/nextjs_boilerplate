@@ -2,15 +2,17 @@
 
 import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
-import { stripe } from "@/lib/payments/stripe/config";
+import { stripe, isStripeEnabled, BILLING_DISABLED } from "@/lib/payments/stripe/config";
 import { createOrRetrieveCustomer } from "@/lib/payments/stripe/utils";
 import { LIVE_STATUSES } from "@/lib/payments/stripe/plans";
+import { appConfig } from "@/lib/config";
 import { prisma } from "@/lib/prisma";
 import { auditLogger, AuditEventType } from "@/lib/security/audit-logger";
 import { getClientIdentifier } from "@/lib/security/rate-limiter";
 
 /** Start Stripe Checkout for one price of a plan (monthly or yearly). Adds the plan's trial when the user has never had one. */
 export const createCheckoutSession = async (planPriceId: string): Promise<{ url?: string | null; error?: string }> => {
+  if (!isStripeEnabled) return { error: BILLING_DISABLED };
   const requestHeaders = await headers();
   const clientIp = getClientIdentifier(requestHeaders);
 
@@ -55,8 +57,8 @@ export const createCheckoutSession = async (planPriceId: string): Promise<{ url?
         payment_method_collection: "always", // a card is required even for a free trial
         line_items: [{ price: planPrice.stripePriceId, quantity: 1 }],
         subscription_data: { metadata, ...(trialDays ? { trial_period_days: trialDays } : {}) },
-        success_url: `${process.env.NEXT_PUBLIC_APP_URL}/payment/success?session_id={CHECKOUT_SESSION_ID}`,
-        cancel_url: `${process.env.NEXT_PUBLIC_APP_URL}/payment/cancel?from=checkout`,
+        success_url: `${appConfig.url}/payment/success?session_id={CHECKOUT_SESSION_ID}`,
+        cancel_url: `${appConfig.url}/payment/cancel?from=checkout`,
         metadata,
       },
       // same user + price within a minute (double click) gets the same session back

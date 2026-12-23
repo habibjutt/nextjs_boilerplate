@@ -2,7 +2,7 @@
 
 import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
-import { stripe } from "@/lib/payments/stripe/config";
+import { stripe, isStripeEnabled, BILLING_DISABLED } from "@/lib/payments/stripe/config";
 import { retrieveAndSync } from "@/lib/payments/stripe/sync";
 
 /**
@@ -10,6 +10,7 @@ import { retrieveAndSync } from "@/lib/payments/stripe/sync";
  * webhook, so the two can race safely. Emails and payment records are left to the webhook.
  */
 export const verifyCheckoutSession = async (sessionId: string) => {
+  if (!isStripeEnabled) return { error: BILLING_DISABLED };
   try {
     const session = await auth.api.getSession({ headers: await headers() });
     if (!session?.user) return { error: "Unauthorized" };

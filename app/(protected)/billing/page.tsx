@@ -7,6 +7,8 @@ import BillingClient from "@/components/billing-client";
 import { Header } from "@/components/header";
 import { Footer } from "@/components/footer";
 import { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { isStripeEnabled } from "@/lib/payments/stripe/config";
 
 export const metadata: Metadata = {
   title: "Billing | Manage Your Subscription",
@@ -21,6 +23,7 @@ export default async function BillingPage() {
   if (!session?.user) {
     return redirectToLogin();
   }
+  if (!isStripeEnabled) notFound();
 
   const isAdmin = await isUserAdmin(session?.user?.id);
   const [{ subscription }, { invoices }, { plans }] = await Promise.all([getUserSubscription(), getInvoices(), getActivePlans()]);

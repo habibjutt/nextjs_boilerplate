@@ -4,6 +4,9 @@ import Stripe from "stripe";
 export const isStripeEnabled =
   !!process.env.STRIPE_SECRET_KEY && process.env.NEXT_PUBLIC_ENABLE_STRIPE !== "false";
 
+/** Returned by payment actions when Stripe is off, so the UI shows a message instead of a crash. */
+export const BILLING_DISABLED = "Billing is not enabled";
+
 let client: Stripe | undefined;
 
 /**
@@ -28,6 +31,4 @@ export const stripeConfig = {
   // No "" fallback: an empty secret would let anyone forge a valid-looking signature
   webhookSecret: process.env.STRIPE_WEBHOOK_SECRET,
   currency: "usd",
-  successUrl: `${process.env.NEXT_PUBLIC_APP_URL}/payment/success`,
-  cancelUrl: `${process.env.NEXT_PUBLIC_APP_URL}/payment/cancel?from=checkout`,
 };

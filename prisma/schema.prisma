@@ -25,6 +25,7 @@ model User {
   stripeCustomerId String? @unique
   trialUsedAt   DateTime? // set when the user starts a trial: one trial per customer
   marketingEmails Boolean @default(true) // false = no marketing emails; transactional emails ignore it
+  lastSignInAt  DateTime? // set on every sign in; sessions are cleaned up, so they cannot tell this
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 

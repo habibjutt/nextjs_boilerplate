@@ -17,6 +17,7 @@ if [ -n "$ADMIN_EMAIL" ] && [ -n "$ADMIN_PASSWORD" ]; then
   echo "[entrypoint] Bootstrapping admin $ADMIN_EMAIL..."
   node_modules/.bin/tsx scripts/create-admin.ts || echo "[entrypoint] admin bootstrap failed (continuing)"
   node_modules/.bin/tsx scripts/create-blog-permissions.ts || echo "[entrypoint] blog permissions failed (continuing)"
+  node_modules/.bin/tsx scripts/create-report-permissions.ts || echo "[entrypoint] report permissions failed (continuing)"
 fi
 
 exec "$@"

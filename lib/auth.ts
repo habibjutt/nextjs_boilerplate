@@ -58,6 +58,16 @@ export const auth = betterAuth({
   }),
   baseURL: process.env.BETTER_AUTH_URL || process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000",
   databaseHooks: {
+    session: {
+      create: {
+        // "Last sign in" for the admin reports. Sessions are cleaned up after they expire, so they cannot answer it later.
+        after: async (session) => {
+          await prisma.user
+            .update({ where: { id: session.userId }, data: { lastSignInAt: new Date() } })
+            .catch((e) => console.error("❌ [Auth] Failed to save last sign in:", e));
+        },
+      },
+    },
     user: {
       create: {
         after: async (user) => {

@@ -109,6 +109,7 @@
 | **Dashboard Analytics** | Interactive charts with Recharts |
 | **Emails** | See every email the app sends, switch one off, edit its wording with a live preview, send a test to yourself |
 | **Contact enquiries** | Messages from the contact form with status (new, read, replied) and filters |
+| **Reports** | Admin page with CSV downloads: users (with last sign in), subscriptions, payments, revenue by month, enquiries, newsletter, blog posts, organizations and audit logs. Optional date range, 50,000 rows per file, every download is written to the audit log. Needs `report.read` and `report.export`; run `npm run setup:report-permissions` once after deploying |
 | **Plans** | Create plans and prices, Stripe products are created for you |
 | **Logs** | Audit log of payments, security events and user actions |
 | **Settings Panel** | App-wide configuration management |
@@ -409,6 +410,7 @@ nextjs_boilerplate/
 ├── scripts/                      # CLI utilities
 │   ├── create-admin.ts           # Create admin user
 │   ├── create-email-permissions.ts # Permissions for the Emails screens
+│   ├── create-report-permissions.ts # Permissions for the Reports screen
 │   ├── sync-subscriptions.ts     # Sync subscription states
 │   └── ...                       # More utilities
 │
@@ -496,6 +498,7 @@ Webhook events: refunds and disputes (`charge.refunded`, `charge.dispute.created
 | `npm run setup:plan-permissions` | Give Super Admin the permissions for the Plans screens |
 | `npm run setup:email-permissions` | Give Super Admin the permissions for the Emails screens |
 | `npm run setup:contact-permissions` | Give Super Admin the permissions for the Enquiries screens |
+| `npm run setup:report-permissions` | Give Super Admin the permissions for the Reports screen |
 | `npm run setup:stripe-portal` | Create the Stripe billing portal configuration (card and invoices only) |
 | `npm run sync:subscriptions` | Re-sync every subscription from Stripe |
 | `npm test` | Unit tests (needs the database and Stripe test keys) |

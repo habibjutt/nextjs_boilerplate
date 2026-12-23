@@ -10,6 +10,7 @@ import {
   IconSettings,
   IconArticle,
   IconListDetails,
+  IconFileExport,
   type Icon,
 } from "@tabler/icons-react"
 
@@ -38,6 +39,7 @@ const iconMap: Record<string, Icon> = {
   settings: IconSettings,
   logs: IconListDetails,
   enquiries: IconMail,
+  reports: IconFileExport,
 }
 
 const navMainData: Array<{
@@ -123,6 +125,11 @@ const navMainData: Array<{
     title: "Enquiries",
     url: "/enquiries",
     iconKey: "enquiries",
+  },
+  {
+    title: "Reports",
+    url: "/reports",
+    iconKey: "reports",
   },
   {
     title: "Audit Logs",

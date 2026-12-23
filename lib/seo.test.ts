@@ -32,12 +32,12 @@ test("seoMeta falls back to the generated social image when no page or admin ima
 });
 
 test("organization schema uses the admin company name and address; no invented price", () => {
-  const org = organizationSchema({ companyName: "Acme", address: "1 Main St", city: "Dubai", country: "AE" }) as Record<string, any>;
+  const org = organizationSchema({ companyName: "Acme", address: "1 Main St", city: "Dubai", country: "AE" }) as Record<string, unknown>;
   assert.equal(org.name, "Acme");
   assert.deepEqual(org.address, { "@type": "PostalAddress", streetAddress: "1 Main St", addressLocality: "Dubai", addressCountry: "AE" });
   assert.equal("address" in (organizationSchema({}) as object), false);
   assert.equal("offers" in softwareAppSchema(), false);
-  assert.deepEqual((articleSchema({ title: "T", description: "D", slug: "s", publishedAt: "x", image: "https://i/c.jpg" }) as Record<string, any>).image, ["https://i/c.jpg"]);
+  assert.deepEqual((articleSchema({ title: "T", description: "D", slug: "s", publishedAt: "x", image: "https://i/c.jpg" }) as Record<string, unknown>).image, ["https://i/c.jpg"]);
 });
 
 import { blogSchema } from "./blog-validation";

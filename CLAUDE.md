@@ -24,3 +24,13 @@ Before you build an input, validator, picker, table or any helper by hand, check
 * Phone numbers: `PhoneInput` from `components/ui/phone-input.tsx` for the field and `isValidPhoneNumber` from `react-phone-number-input` for validation. This applies to every form, including public ones (contact form), and to the shared zod schemas used by server actions. Never use `<Input type="tel">` or a phone regex.
 * Search the code for how an existing page does it first (for example `app/(protected)/(admin)/users/new/page.tsx` for phone) and copy that.
 * If you must pick a new library, tell the user why the installed one does not work.
+
+## Run the app with `npm run docker:dev` while developing
+
+The app on `localhost:3000` is only worth looking at when it runs the code you are editing. While developing, run it with hot reload:
+
+* Start it with `npm run docker:dev`. It mounts the project folder into the container, so saving a file updates the browser after a few seconds. It applies migrations and creates the first admin on start, like production.
+* `npm run docker:up` builds a production image. It shows the code as it was at the last build, so it does **not** show new edits. Use it only for a final production check, and rebuild it before you look at it.
+* Before you test a change in the browser, run `docker ps`. If the app container is the production one, run `npm run docker:down` and then `npm run docker:dev`. Do not report a change as working from a stale container.
+* `docker:dev` uses the same port as production (`APP_PORT` in `.env`, 3000 by default), so only one of the two runs at a time. Do not stop or use ports that belong to something else.
+* After you change dependencies in `package.json`, run `npm run docker:dev` again (it rebuilds the image). `NEXT_PUBLIC_*` values are fixed when an image is built, so changing them also needs a restart.

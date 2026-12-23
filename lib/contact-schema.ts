@@ -1,5 +1,7 @@
 import { z } from 'zod';
-import { isValidPhoneNumber } from 'react-phone-number-input';
+// Not 'react-phone-number-input': that package pulls React components, which crash when a server action imports them.
+// This is the same check (the package re-exports it with the same metadata), without the React part.
+import { isValidPhoneNumber } from 'libphonenumber-js/min';
 
 // One schema for the form (client) and the server action, so they can never disagree.
 // Not a "use server" file: those may only export async functions.
@@ -26,7 +28,7 @@ export const contactSchema = z.object({
     .max(CONTACT_LIMITS.email, 'Email is too long')
     .email('Please enter a valid email address'),
   // Optional: empty string is fine. Anything else is checked by the same library as the PhoneInput
-  // field (react-phone-number-input), so the form and the server agree.
+  // field (react-phone-number-input is built on it), so the form and the server agree.
   phoneNumber: z
     .string()
     .trim()

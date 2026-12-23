@@ -11,6 +11,7 @@ import { toast } from 'sonner';
 import { submitContact } from '@/actions/contact/submit-contact';
 import { CONTACT_LIMITS, contactFieldErrors, contactSchema, type ContactField } from '@/lib/contact-schema';
 import { Send, CheckCircle2 } from 'lucide-react';
+import { Turnstile } from '@/components/turnstile';
 
 type FormErrors = Partial<Record<ContactField, string>>;
 
@@ -28,11 +29,13 @@ const initialState: FormState = {
   message: '',
 };
 
-export function ContactForm() {
+export function ContactForm({ turnstileSiteKey }: { turnstileSiteKey?: string | null }) {
   const [form, setForm] = useState<FormState>(initialState);
   const [errors, setErrors] = useState<FormErrors>({});
   const [isLoading, setIsLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [captchaToken, setCaptchaToken] = useState('');
+  const [captchaReset, setCaptchaReset] = useState(0);
 
   const handleChange = (field: keyof FormState, value: string) => {
     setForm((prev) => ({ ...prev, [field]: value }));
@@ -54,10 +57,16 @@ export function ContactForm() {
       return;
     }
 
+    if (turnstileSiteKey && !captchaToken) {
+      toast.error('Please complete the check below the message.');
+      return;
+    }
+
     setIsLoading(true);
 
     try {
-      const result = await submitContact(validation.data);
+      const result = await submitContact(validation.data, captchaToken);
+      setCaptchaReset((n) => n + 1); // a token works once
 
       if ('error' in result) {
         if (result.fieldErrors) setErrors(result.fieldErrors);
@@ -205,6 +214,8 @@ export function ContactForm() {
               </span>
             </div>
           </div>
+
+          {turnstileSiteKey && <Turnstile siteKey={turnstileSiteKey} onToken={setCaptchaToken} resetKey={captchaReset} />}
 
           <Button type="submit" disabled={isLoading} className="w-full sm:w-auto">
             {isLoading ? (

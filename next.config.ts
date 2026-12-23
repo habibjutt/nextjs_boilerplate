@@ -35,7 +35,8 @@ const nextConfig: NextConfig = {
             key: "Content-Security-Policy",
             value: [
               "default-src 'self'",
-              "script-src 'self' 'unsafe-eval' 'unsafe-inline' https://us-assets.i.posthog.com",
+              "script-src 'self' 'unsafe-eval' 'unsafe-inline' https://us-assets.i.posthog.com https://challenges.cloudflare.com",
+              "frame-src https://challenges.cloudflare.com", // Turnstile captcha on the contact form
               "style-src 'self' 'unsafe-inline'",
               "img-src 'self' blob: data: https:",
               "font-src 'self' data:",

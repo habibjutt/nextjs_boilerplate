@@ -18,6 +18,7 @@ import { Footer } from '@/components/footer';
 import { ContactForm } from '@/components/contact-form';
 import { getPublicSettings } from '@/actions/settings/get-public-settings';
 import { auth } from '@/lib/auth';
+import { turnstileSiteKey } from '@/lib/turnstile';
 import { isUserAdmin } from '@/lib/auth-utils';
 import { appConfig } from '@/lib/config';
 
@@ -214,7 +215,7 @@ export default async function ContactPage() {
 
             {/* Right column \u2014 contact form */}
             <div className="lg:col-span-3">
-              <ContactForm />
+              <ContactForm turnstileSiteKey={turnstileSiteKey()} />
             </div>
           </div>
         </section>

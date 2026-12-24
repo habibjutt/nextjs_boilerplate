@@ -13,7 +13,7 @@ const ALL = [
   "otp", "reset_password", "welcome", "account_exists",
   "delete_account_confirmation", "account_deleted", "email_change_verification", "email_change_notification",
   "trial_started", "trial_ending", "subscription_created", "cancellation_scheduled",
-  "subscription_cancelled", "plan_changed", "payment_receipt", "payment_failed", "contact_form",
+  "subscription_cancelled", "plan_changed", "payment_receipt", "payment_failed", "contact_form", "organization_invitation",
 ];
 
 for (const key of ALL) {
@@ -39,9 +39,9 @@ test("every email has a non empty subject and heading part, and a sample for eac
   }
 });
 
-test("only the five security emails are required", () => {
+test("only the security emails and the organization invitation are required", () => {
   const required = EMAILS.filter((d) => d.required).map((d) => d.key).sort();
-  assert.deepEqual(required, ["delete_account_confirmation", "email_change_notification", "email_change_verification", "otp", "reset_password"]);
+  assert.deepEqual(required, ["delete_account_confirmation", "email_change_notification", "email_change_verification", "organization_invitation", "otp", "reset_password"]);
 });
 
 test("otp without a name greets 'there'", () => {

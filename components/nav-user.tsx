@@ -6,6 +6,7 @@ import {
   IconLogout,
   IconNotification,
   IconUserCircle,
+  IconUsers,
 } from "@tabler/icons-react"
 
 import {
@@ -45,7 +46,7 @@ export function NavUser({
   }
 }) {
   const { isMobile } = useSidebar()
-  const { billing: billingEnabled } = useFeatures()
+  const { billing: billingEnabled, organizations: organizationsEnabled } = useFeatures()
   const router = useRouter()
 
   async function handleSignOut() {
@@ -108,6 +109,14 @@ export function NavUser({
                   Account
                 </Link>
               </DropdownMenuItem>
+              {organizationsEnabled && (
+                <DropdownMenuItem asChild>
+                  <Link href="/organizations" className="cursor-pointer">
+                    <IconUsers />
+                    Organizations
+                  </Link>
+                </DropdownMenuItem>
+              )}
               {billingEnabled && (
                 <DropdownMenuItem asChild>
                   <Link href="/billing" className="cursor-pointer">

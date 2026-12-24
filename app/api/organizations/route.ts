@@ -1,20 +1,11 @@
 import { NextRequest, NextResponse } from "next/server"
-import { headers } from "next/headers"
 import { z } from "zod"
+import { headers } from "next/headers"
 import { auth } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
+import { orgSchema } from "@/lib/organization-roles"
 
-const orgSchema = z.object({
-  name: z
-    .string()
-    .min(2, "Name must be at least 2 characters")
-    .max(255, "Name must be less than 255 characters")
-    .trim(),
-  description: z
-    .string()
-    .max(1000, "Description must be less than 1000 characters")
-    .trim()
-    .optional(),
+const createSchema = orgSchema.extend({
   slug: z
     .string()
     .regex(/^[a-z0-9-]+$/, "Slug must contain only lowercase letters, numbers, and hyphens")
@@ -43,15 +34,15 @@ export async function POST(request: NextRequest) {
   const session = await auth.api.getSession({ headers: headersList })
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
 
-  const body = await request.json()
-  const parsed = orgSchema.safeParse(body)
+  const body = await request.json().catch(() => null)
+  const parsed = createSchema.safeParse(body)
   if (!parsed.success) {
     return NextResponse.json({ error: parsed.error.issues[0].message }, { status: 400 })
   }
 
   const { name, description, slug: customSlug } = parsed.data
 
-  const baseSlug = customSlug ?? slugify(name)
+  const baseSlug = customSlug || slugify(name) || "org" // a name without latin letters gives an empty slug
   const existing = await prisma.organization.findUnique({ where: { slug: baseSlug } })
   const slug = existing ? `${baseSlug}-${Date.now()}` : baseSlug
 

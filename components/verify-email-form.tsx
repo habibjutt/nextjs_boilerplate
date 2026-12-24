@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
+import { withCallbackUrl } from "@/lib/callback-url"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -14,7 +15,7 @@ const RESEND_SECONDS = 60
 
 // Shared by sign-up and login: both send the user here when the email is not verified yet.
 // `justSent` = a code was emailed right before arriving, so the resend button starts on cooldown.
-export function VerifyEmailForm({ email, justSent }: { email: string; justSent: boolean }) {
+export function VerifyEmailForm({ email, justSent, callbackUrl }: { email: string; justSent: boolean; callbackUrl?: string }) {
   const router = useRouter()
   const [otp, setOtp] = useState("")
   const [isLoading, setIsLoading] = useState(false)
@@ -50,7 +51,7 @@ export function VerifyEmailForm({ email, justSent }: { email: string; justSent: 
     }
     // The correct code also signs the user in
     toast.success("Email verified!")
-    router.push(await getRedirectUrl())
+    router.push(callbackUrl ?? (await getRedirectUrl()))
     router.refresh()
   }
 
@@ -111,7 +112,7 @@ export function VerifyEmailForm({ email, justSent }: { email: string; justSent: 
                 {cooldown > 0 ? `Resend code in ${cooldown}s` : "Resend code"}
               </Button>
               <FieldDescription className="text-center">
-                Wrong email? <a href="/signup">Start over</a> · <a href="/login">Back to sign in</a>
+                Wrong email? <a href={withCallbackUrl("/signup", callbackUrl)}>Start over</a> · <a href={withCallbackUrl("/login", callbackUrl)}>Back to sign in</a>
               </FieldDescription>
             </Field>
           </FieldGroup>

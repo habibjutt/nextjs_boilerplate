@@ -120,7 +120,7 @@ export default async function RootLayout({
           disableTransitionOnChange
         >
           <SiteSettingsProvider settings={settings}>
-            <FeaturesProvider features={{ billing: isStripeEnabled, blog: features.blog, newsletter: features.newsletter }}>
+            <FeaturesProvider features={{ billing: isStripeEnabled, blog: features.blog, newsletter: features.newsletter, organizations: features.organizations }}>
               <PostHogConsent />
               {children}
               <Toaster />

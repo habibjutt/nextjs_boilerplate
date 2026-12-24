@@ -56,6 +56,12 @@ async function createAdminUser() {
       process.exit(1);
     }
 
+    // This password was in the public .env.example
+    if (password.includes('change-me')) {
+      console.error('\n❌ ADMIN_PASSWORD is still the example value. Choose your own password.');
+      process.exit(1);
+    }
+
     // Check if user already exists
     const existingUser = await prisma.user.findUnique({
       where: { email }

@@ -4,8 +4,7 @@ import { APIError, createAuthMiddleware, getSessionFromCtx } from "better-auth/a
 import { emailOTP, twoFactor } from "better-auth/plugins";
 import { prisma } from "./prisma";
 import { EmailService } from "./email-service";
-import { closeBilling, eraseEmailKeyedData, getDeletionBlockers } from "./privacy";
-import { deleteByUrl } from "./storage";
+import { closeBilling, erasePersonalData, getDeletionBlockers } from "./privacy";
 import { auditLogger, AuditEventType } from "./security/audit-logger";
 
 // Reverse proxies (Traefik/Coolify/nginx) in front of the app: better-auth only trusts a multi-hop
@@ -124,9 +123,9 @@ export const auth = betterAuth({
   // OAuth failures land on /login?error=<code> instead of the raw better-auth error page
   onAPIError: { errorURL: "/login" },
   hooks: {
-    // Re-signing up with an email whose earlier sign-up was never verified starts over: the stale unverified
-    // user (and its password) is deleted so whoever completes verification owns the password they chose.
-    // Prevents pre-hijacking where an attacker pre-registers a victim's email with their own password.
+    // Signing up again with an email whose earlier sign-up was never verified takes over the new name and password,
+    // so whoever completes verification owns the password they chose. Prevents pre-hijacking where an attacker
+    // pre-registers a victim's email with their own password. The user row is never deleted.
     before: createAuthMiddleware(async (ctx) => {
       // Refuse deletion requests that could never complete, before any confirmation email goes out
       if (ctx.path === "/delete-user") {
@@ -137,9 +136,40 @@ export const auth = betterAuth({
         return;
       }
       if (ctx.path !== "/sign-up/email") return;
-      const email = typeof ctx.body?.email === "string" ? ctx.body.email.toLowerCase() : null;
-      if (!email) return;
-      await prisma.user.deleteMany({ where: { email, emailVerified: false } });
+      // Without verification an unverified user is a normal customer: sign-up answers "already exists"
+      if (!isEmailVerificationEnabled) return;
+      const { email, password, name, phone } = ctx.body ?? {};
+      if (typeof email !== "string" || typeof password !== "string") return;
+      const { minPasswordLength, maxPasswordLength } = ctx.context.password.config;
+      if (password.length < minPasswordLength || password.length > maxPasswordLength) return; // sign-up refuses it
+      // Only an account nobody ever used. Someone an admin set to "not verified" keeps their password.
+      const stale = await prisma.user.findFirst({
+        where: {
+          email: email.toLowerCase(),
+          emailVerified: false,
+          isAdmin: false,
+          lastSignInAt: null,
+          stripeCustomerId: null,
+          sessions: { none: {} },
+          subscriptions: { none: {} },
+          ownedOrganizations: { none: {} },
+        },
+        select: { id: true },
+      });
+      if (!stale) return;
+      await prisma.$transaction([
+        prisma.account.updateMany({
+          where: { userId: stale.id, providerId: "credential" },
+          data: { password: await ctx.context.password.hash(password) },
+        }),
+        prisma.user.update({
+          where: { id: stale.id },
+          data: {
+            ...(typeof name === "string" && name ? { name } : {}),
+            phone: typeof phone === "string" && phone ? phone : null,
+          },
+        }),
+      ]);
     }),
   },
   emailAndPassword: {
@@ -149,7 +179,11 @@ export const auth = betterAuth({
     // Sign-up with an email that already exists returns the same generic response as a new sign-up
     // (no account enumeration). The real owner is told by email instead.
     onExistingUserSignUp: async ({ user }) => {
-      // Unverified accounts are removed before sign-up (see hooks.before), so this is always a verified user
+      // Not verified yet: send a new code, like a first sign-up does
+      if (!user.emailVerified) {
+        await auth.api.sendVerificationOTP({ body: { email: user.email, type: "email-verification" } });
+        return;
+      }
       await new EmailService()
         .sendEmail({
           type: "account_exists",
@@ -211,8 +245,7 @@ export const auth = betterAuth({
         }
       },
       afterDelete: async (user) => {
-        await deleteByUrl(user.image); // profile picture in S3 is personal data too
-        await eraseEmailKeyedData(user.email).catch((e) => console.error("❌ [Auth] Failed to erase email-keyed data:", e));
+        await erasePersonalData(user);
         auditLogger.logSecurity(AuditEventType.ACCOUNT_DELETED, "Account deleted", { userId: user.id });
         await new EmailService()
           .sendEmail({ type: "account_deleted", recipients: [user.email], data: { recipientEmail: user.email, recipientName: user.name } })

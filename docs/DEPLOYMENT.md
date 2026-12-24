@@ -149,9 +149,8 @@ No CORS rule is needed, the browser never writes to the bucket. For AWS S3 leave
 
 ## Scheduled cleanup
 
-Rate-limit rows, expired verification codes and sessions, abandoned (never verified) sign-ups older than 7 days
-and audit logs older than `LOG_RETENTION_DAYS` (90) are removed by one endpoint. Set `CRON_SECRET`, then call it
-once a day. In Coolify add a *Scheduled Task* on the app, or use any cron:
+Rate-limit rows, expired verification codes and sessions, and audit logs older than `LOG_RETENTION_DAYS` (90) are
+removed by one endpoint. It never deletes users. Set `CRON_SECRET`, then call it once a day. In Coolify add a *Scheduled Task* on the app, or use any cron:
 
 ```bash
 curl -fsS -X POST -H "Authorization: Bearer $CRON_SECRET" https://app.example.com/api/cron/cleanup

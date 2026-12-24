@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { toast } from 'sonner';
 import { createAdmin } from '@/actions/users/create-user';
+import { isAllowedPassword, PASSWORD_RULE } from '@/lib/password-policy';
 import { listRoles } from '@/actions/roles/list-roles';
 import { IconArrowLeft } from '@tabler/icons-react';
 import {z} from 'zod';
@@ -41,8 +42,8 @@ export default function NewAdminPage() {
 			})
 			.optional()
 			.or(z.literal('')),
-		password: z.string().min(6, "Password must be at least 6 characters"),
-		confirmPassword: z.string().min(6, "Confirm Password must be at least 6 characters"),
+		password: z.string().refine(isAllowedPassword, PASSWORD_RULE),
+		confirmPassword: z.string().min(1, "Please confirm the password"),
 	}).refine((data) => data.password === data.confirmPassword, {
 		message: "Passwords do not match",
 		path: ["confirmPassword"],
@@ -234,14 +235,14 @@ export default function NewAdminPage() {
                         <Input
                           id="password"
                           type="password"
-                          placeholder="Enter password (min. 8 characters)"
+                          placeholder="Enter password"
                           value={password}
                           onChange={(e) => setPassword(e.target.value)}
                           required
                           minLength={8}
                         />
                         <p className="text-xs text-muted-foreground">
-                          Password must be at least 8 characters long
+                          At least 10 characters, with a letter and a number
                         </p>
                       </div>
 

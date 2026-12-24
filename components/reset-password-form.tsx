@@ -17,14 +17,15 @@ import {
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { authClient } from "@/lib/auth-client"
+import { isAllowedPassword, PASSWORD_RULE } from "@/lib/password-policy"
 import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { z } from "zod"
 
 const resetPasswordSchema = z.object({
-  password: z.string().min(8, "Password must be at least 8 characters"),
-  confirmPassword: z.string().min(8, "Password must be at least 8 characters"),
+  password: z.string().refine(isAllowedPassword, PASSWORD_RULE),
+  confirmPassword: z.string().min(1, "Please confirm your password"),
 }).refine((data) => data.password === data.confirmPassword, {
   message: "Passwords do not match",
   path: ["confirmPassword"],
@@ -161,7 +162,7 @@ export function ResetPasswordForm({
                   </p>
                 )}
                 <FieldDescription>
-                  Must be at least 8 characters long.
+                  At least 10 characters, with a letter and a number.
                 </FieldDescription>
               </Field>
               <Field>

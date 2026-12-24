@@ -56,8 +56,8 @@ export async function changePlan(userId: string, planPriceId: string): Promise<{
   const current =
     (await prisma.planPrice.findUnique({ where: { stripePriceId: item.price.id }, include: { plan: true } })) ?? row.planPrice;
   const { direction, invoiceNow } = classifyChange(
-    { sortOrder: current.plan.sortOrder, interval: current.interval },
-    { sortOrder: target.plan.sortOrder, interval: target.interval },
+    { sortOrder: current.plan.sortOrder, interval: current.interval, amount: current.amount },
+    { sortOrder: target.plan.sortOrder, interval: target.interval, amount: target.amount },
   );
   const trialing = sub.status === "trialing";
 

@@ -46,7 +46,13 @@ export const createCheckoutSession = async (planPriceId: string): Promise<{ url?
     const trialDays = plan.trialDays > 0 && !user?.trialUsedAt ? plan.trialDays : 0;
 
     const customerId = await createOrRetrieveCustomer(session.user.id, session.user.email);
-    const metadata = { userId: session.user.id, planId: plan.id, planPriceId: planPrice.id };
+    const metadata = { userId: session.user.id, planId: plan.id, planPriceId: planPrice.id, trialDays: String(trialDays) };
+
+    // Only one open checkout per customer, or two tabs could both be paid. The same choice gets the same page back.
+    const { data: open } = await stripe.checkout.sessions.list({ customer: customerId, status: "open", limit: 100 });
+    const same = open.find((s) => s.metadata?.planPriceId === planPrice.id && s.metadata?.trialDays === metadata.trialDays);
+    await Promise.all(open.filter((s) => s !== same).map((s) => stripe.checkout.sessions.expire(s.id)));
+    if (same?.url) return { url: same.url };
 
     const checkoutSession = await stripe.checkout.sessions.create(
       {
@@ -61,8 +67,9 @@ export const createCheckoutSession = async (planPriceId: string): Promise<{ url?
         cancel_url: `${appConfig.url}/payment/cancel?from=checkout`,
         metadata,
       },
-      // same user + price within a minute (double click) gets the same session back
-      { idempotencyKey: `checkout_${session.user.id}_${planPrice.id}_${trialDays}_${Math.floor(Date.now() / 60_000)}` },
+      // A double click gets the same session back. The closed session is in the key, or going back to an earlier
+      // choice within a minute would return the page that was just closed.
+      { idempotencyKey: `checkout_${session.user.id}_${planPrice.id}_${trialDays}_${Math.floor(Date.now() / 60_000)}_${open[0]?.id ?? ""}` },
     );
 
     auditLogger.logPayment(AuditEventType.CHECKOUT_SESSION_CREATED, "success", "Checkout session created", {

@@ -3,6 +3,7 @@
 import { db } from '@/lib/db';
 import { requirePermission } from '@/lib/auth-helpers';
 import { hashPassword } from 'better-auth/crypto';
+import { isAllowedPassword, PASSWORD_RULE } from '@/lib/password-policy';
 import { canAccessUser, canAssignRole } from '@/lib/permissions';
 import { auditLogger, AuditEventType } from '@/lib/security/audit-logger';
 
@@ -26,6 +27,11 @@ export async function updateAdmin(data: UpdateAdminInput) {
   // Validate required fields
   if (!id || !name || !email) {
     return { error: 'ID, name, and email are required' };
+  }
+
+  // Before anything is saved
+  if (password && password.trim() !== '' && !isAllowedPassword(password)) {
+    return { error: PASSWORD_RULE };
   }
 
   // IDOR guard: verify the current user is allowed to update this specific user
@@ -115,11 +121,6 @@ export async function updateAdmin(data: UpdateAdminInput) {
 
     // Update password if provided using better-auth password hashing
     if (password && password.trim() !== '') {
-      // Validate password length
-      if (password.length < 8) {
-        return { error: 'Password must be at least 8 characters long' };
-      }
-
       try {
         // Use better-auth's hashPassword to properly hash the password
         const hashedPassword = await hashPassword(password);

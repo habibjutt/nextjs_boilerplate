@@ -1,0 +1,18 @@
+{
+  "data": {
+    "recipientEmail": "sam@example.com",
+    "inviterName": "Jane",
+    "organizationName": "Acme Inc.",
+    "role": "editor",
+    "inviteUrl": "https://app.example.com/organizations/invite/tok123",
+    "expiryDays": 7
+  },
+  "subject": "Jane invited you to Acme Inc. on {APP}",
+  "text": "{APP} Join Acme Inc. Hello there, Jane invited you to join Acme Inc. on {APP} as editor . Sign in with this email address, or create an account with it, to accept. If you already have an account, your profile and subscription stay as they are. View invitation If the button doesn't work, copy and paste this link into your browser: https://app.example.com/organizations/invite/tok123 The link expires in 7 days. If you don't know Jane, ignore this email and nothing happens. {APP} {DESC} Website | Contact Us This is an automated email. Please do not reply to this message.",
+  "links": [
+    "https://app.example.com/organizations/invite/tok123",
+    "https://app.example.com/organizations/invite/tok123",
+    "mailto:{SUPPORT}",
+    "{URL}"
+  ]
+}

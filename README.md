@@ -105,7 +105,7 @@
 | **Blog CMS** | Rich text editor (Tiptap) with image support |
 | **Role Management** | Create custom roles and assign permissions |
 | **Permission System** | Fine-grained permissions for every feature |
-| **Organization Support** | Multi-tenant org management with member roles |
+| **Organization Support** | `/organizations`: create organizations and invite people by email as editor or viewer. Off in `.env.example`, set `FEATURE_ORGANIZATIONS="true"` to use it |
 | **Dashboard Analytics** | Interactive charts with Recharts |
 | **Emails** | See every email the app sends, switch one off, edit its wording with a live preview, send a test to yourself |
 | **Contact enquiries** | Messages from the contact form with status (new, read, replied) and filters |
@@ -340,7 +340,6 @@ nextjs_boilerplate/
 │   │   │   ├── blogs/            #   ├── Blog CMS (Tiptap editor)
 │   │   │   ├── roles/            #   ├── Role management
 │   │   │   ├── permissions/      #   ├── Permission management
-│   │   │   ├── organizations/    #   ├── Organization management
 │   │   │   ├── plans/            #   ├── Plans and prices (Stripe)
 │   │   │   ├── emails/           #   ├── Email templates, on/off and wording
 │   │   │   ├── enquiries/        #   ├── Contact form messages
@@ -349,6 +348,7 @@ nextjs_boilerplate/
 │   │   │   └── account/          #   └── Admin account
 │   │   ├── profile/              # User profile & settings
 │   │   ├── billing/              # Subscription & billing
+│   │   ├── organizations/        # Organizations, members and invitations
 │   │   └── payment/              # Payment success/cancel
 │   ├── api/                      # API routes
 │   │   ├── auth/[...all]/        #   ├── Better Auth endpoints
@@ -502,7 +502,7 @@ Webhook events: refunds and disputes (`charge.refunded`, `charge.dispute.created
 | `npm run setup:stripe-portal` | Create the Stripe billing portal configuration (card and invoices only) |
 | `npm run sync:subscriptions` | Re-sync every subscription from Stripe |
 | `npm test` | Unit tests (needs the database and Stripe test keys) |
-| `npm run env:check` | Compare `.env` and `.env.example` (`-- --fix` adds the missing variables to `.env`) |
+| `npm run env:check` | Compare `.env` and `.env.example` (`-- --fix` rewrites `.env` in the layout of `.env.example`, keeps your values and adds the missing variables) |
 | `npm run test:routes` | Live check that private pages send visitors to login and back (needs the app running; `PW_CHANNEL=chrome` uses your installed Chrome) |
 | `npm run test:billing` | End to end billing proof on Stripe test clocks (see below) |
 | `npm run test:email -- you@example.com` | Live check of the SMTP / Resend switch: sends one real email through Resend (set `RESEND_TEST_FROM` to a verified domain address) |

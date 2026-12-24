@@ -309,7 +309,7 @@ model OrganizationMember {
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   userId         String
   user           User         @relation("OrganizationMemberships", fields: [userId], references: [id], onDelete: Cascade)
-  role           String       @default("member") // owner | admin | member
+  role           String       @default("viewer") // owner | editor | viewer
   joinedAt       DateTime     @default(now())
 
   @@unique([organizationId, userId])
@@ -320,8 +320,8 @@ model OrganizationInvitation {
   organizationId String
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   email          String
-  role           String       @default("member")
-  token          String       @unique @default(cuid())
+  role           String       @default("viewer") // editor | viewer
+  token          String       @unique // random, set by the API: whoever has it can read the invitation
   expiresAt      DateTime
   acceptedAt     DateTime?
   createdAt      DateTime     @default(now())

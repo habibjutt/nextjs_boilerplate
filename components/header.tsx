@@ -16,7 +16,7 @@ import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
 import { signOut, useSession } from "@/lib/auth-client";
 import { toast } from "sonner";
-import { User, CreditCard, LogOut, LayoutDashboard, Menu, X } from "lucide-react";
+import { User, Users, CreditCard, LogOut, LayoutDashboard, Menu, X } from "lucide-react";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { useFeatures } from "@/components/features-provider";
 
@@ -30,7 +30,7 @@ interface HeaderProps {
 }
 
 export function Header({ user: userProp, isAdmin }: HeaderProps) {
-  const { billing: billingEnabled, blog: blogEnabled } = useFeatures();
+  const { billing: billingEnabled, blog: blogEnabled, organizations: organizationsEnabled } = useFeatures();
   // Pages that cannot read the session on the server (404, error boundary) pass no user: fall back to the client session
   const { data: session } = useSession();
   const user = userProp === undefined ? session?.user : userProp;
@@ -113,6 +113,14 @@ export function Header({ user: userProp, isAdmin }: HeaderProps) {
                     Profile
                   </Link>
                 </DropdownMenuItem>
+                {organizationsEnabled && (
+                  <DropdownMenuItem asChild>
+                    <Link href="/organizations" className="cursor-pointer">
+                      <Users className="mr-2 h-4 w-4" />
+                      Organizations
+                    </Link>
+                  </DropdownMenuItem>
+                )}
                 {billingEnabled && (
                   <DropdownMenuItem asChild>
                     <Link href="/billing" className="cursor-pointer">
@@ -221,6 +229,19 @@ export function Header({ user: userProp, isAdmin }: HeaderProps) {
                       Profile
                     </Link>
                   </Button>
+                  {organizationsEnabled && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      asChild
+                      onClick={() => setIsMobileMenuOpen(false)}
+                    >
+                      <Link href="/organizations">
+                        <Users className="mr-2 h-4 w-4" />
+                        Organizations
+                      </Link>
+                    </Button>
+                  )}
                   {billingEnabled && (
                     <Button
                       variant="outline"

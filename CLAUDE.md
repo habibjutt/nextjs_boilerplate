@@ -15,7 +15,7 @@ Every admin list page (`/users`, `/blogs`, `/roles`, `/permissions`, `/plans`, `
 
 ## Keep .env and .env.example the same
 
-Every variable the app reads is listed in `.env.example`, and also in your local `.env`, so you can see what is available. When you add a variable, add it to both. `npm run env:check` lists the differences, and `npm run env:check -- --fix` adds the missing ones to `.env`.
+Every variable the app reads is listed in `.env.example`, and also in your local `.env`, so you can see what is available. When you add a variable, add it to both. `npm run env:check` lists the differences, and `npm run env:check -- --fix` rewrites `.env` in the layout of `.env.example`: your values stay, missing ones are added, the old file is saved as `.env.backup`. In `.env.example`, put a new variable in the section it belongs to, never at the bottom.
 
 ## Use the library that is already installed
 

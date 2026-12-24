@@ -7,6 +7,7 @@ import { Footer } from "@/components/footer"
 import { SignupForm } from "@/components/signup-form"
 import { appConfig } from "@/lib/config"
 import { seoMeta } from "@/lib/seo"
+import { safeCallbackUrl } from "@/lib/callback-url"
 
 export const generateMetadata = () => seoMeta({
   title: "Create an Account",
@@ -15,13 +16,18 @@ export const generateMetadata = () => seoMeta({
   keywords: ["sign up", "register", "create account", "free trial"],
 });
 
-export default async function SignupPage() {
+export default async function SignupPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ callbackUrl?: string }>
+}) {
+  const returnTo = safeCallbackUrl((await searchParams).callbackUrl)
   const session = await auth.api.getSession({
     headers: await headers(),
   })
 
   if (session) {
-    redirect("/dashboard")
+    redirect(returnTo ?? "/dashboard")
   }
 
   return (
@@ -31,7 +37,7 @@ export default async function SignupPage() {
         <div className="flex w-full max-w-sm flex-col gap-6">
           <h1 className="sr-only">Create your account</h1>
           <Logo className="self-center" />
-          <SignupForm googleEnabled={appConfig.features.googleAuth} />
+          <SignupForm googleEnabled={appConfig.features.googleAuth} callbackUrl={returnTo ?? undefined} />
         </div>
       </div>
       <Footer />

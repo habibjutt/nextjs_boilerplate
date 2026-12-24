@@ -21,6 +21,7 @@ import { GoogleButton, OrDivider } from "@/components/google-button"
 import { getRedirectUrl } from "@/actions/users/get-redirect-url"
 import { useState } from "react"
 import { useRouter } from "next/navigation"
+import { withCallbackUrl } from "@/lib/callback-url"
 import { toast } from "sonner"
 import { z } from "zod"
 import { Eye, EyeOff } from "lucide-react"
@@ -53,8 +54,9 @@ const getPasswordStrength = (password: string): { label: string; color: string; 
 export function SignupForm({
   className,
   googleEnabled = false,
+  callbackUrl,
   ...props
-}: React.ComponentProps<"div"> & { googleEnabled?: boolean }) {
+}: React.ComponentProps<"div"> & { googleEnabled?: boolean; callbackUrl?: string }) {
   const router = useRouter()
   const [isLoading, setIsLoading] = useState(false)
   const [errors, setErrors] = useState<Record<string, string>>({})
@@ -107,13 +109,13 @@ export function SignupForm({
 
       // Verification disabled (local dev): the API already signed the user in
       if (data?.token) {
-        router.push(await getRedirectUrl())
+        router.push(callbackUrl ?? (await getRedirectUrl()))
         router.refresh()
         return
       }
 
       // A code was emailed. Existing emails get the same response on purpose (no account enumeration).
-      router.push(`/verify-email?email=${encodeURIComponent(emailValue)}&sent=1`)
+      router.push(withCallbackUrl(`/verify-email?email=${encodeURIComponent(emailValue)}&sent=1`, callbackUrl))
     } catch (error: any) {
       toast.error(error.message || "Failed to create account")
       setIsLoading(false)
@@ -132,7 +134,7 @@ export function SignupForm({
         <CardContent>
           {googleEnabled && (
             <div className="mb-6 flex flex-col gap-4">
-              <GoogleButton label="Sign up with Google" />
+              <GoogleButton label="Sign up with Google" callbackUrl={callbackUrl} />
               <OrDivider />
             </div>
           )}
@@ -273,7 +275,7 @@ export function SignupForm({
                   {isLoading ? "Creating account..." : "Create Account"}
                 </Button>
                 <FieldDescription className="text-center">
-                  Already have an account? <a href="/login">Sign in</a>
+                  Already have an account? <a href={withCallbackUrl("/login", callbackUrl)}>Sign in</a>
                 </FieldDescription>
               </Field>
             </FieldGroup>

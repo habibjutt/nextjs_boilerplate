@@ -21,6 +21,7 @@ import { GoogleButton, OrDivider } from "@/components/google-button"
 import { getRedirectUrl } from "@/actions/users/get-redirect-url"
 import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
+import { withCallbackUrl } from "@/lib/callback-url"
 import { toast } from "sonner"
 import { z } from "zod"
 import { Eye, EyeOff } from "lucide-react"
@@ -89,7 +90,7 @@ export function LoginForm({
       if (error) {
         // Correct password but email not verified: the server just emailed a fresh code
         if (error.code === "EMAIL_NOT_VERIFIED") {
-          router.push(`/verify-email?email=${encodeURIComponent(emailValue)}&sent=1`)
+          router.push(withCallbackUrl(`/verify-email?email=${encodeURIComponent(emailValue)}&sent=1`, callbackUrl))
           return
         }
 
@@ -271,7 +272,7 @@ export function LoginForm({
                   {isLoading ? "Logging in..." : "Login"}
                 </Button>
                 <FieldDescription className="text-center">
-                  Don&apos;t have an account? <a href="/signup">Sign up</a>
+                  Don&apos;t have an account? <a href={withCallbackUrl("/signup", callbackUrl)}>Sign up</a>
                 </FieldDescription>
               </Field>
             </FieldGroup>

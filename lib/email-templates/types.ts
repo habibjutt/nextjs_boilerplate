@@ -1,4 +1,4 @@
-export type EmailType = 'otp' | 'reset_password' | 'payment_receipt' | 'welcome' | 'subscription_created' | 'subscription_cancelled' | 'email_change_verification' | 'email_change_notification' | 'account_exists' | 'payment_failed' | 'trial_started' | 'trial_ending' | 'plan_changed' | 'cancellation_scheduled' | 'delete_account_confirmation' | 'account_deleted' | 'contact_form';
+export type EmailType = 'otp' | 'reset_password' | 'payment_receipt' | 'welcome' | 'subscription_created' | 'subscription_cancelled' | 'email_change_verification' | 'email_change_notification' | 'account_exists' | 'payment_failed' | 'trial_started' | 'trial_ending' | 'plan_changed' | 'cancellation_scheduled' | 'delete_account_confirmation' | 'account_deleted' | 'contact_form' | 'organization_invitation';
 
 export interface BaseEmailData {
   recipientEmail: string;
@@ -61,6 +61,14 @@ export interface EmailChangeNotificationData extends BaseEmailData {
   newEmail: string;
 }
 
+export interface OrganizationInvitationEmailData extends BaseEmailData {
+  inviterName: string;
+  organizationName: string;
+  role: string;
+  inviteUrl: string;
+  expiryDays: number;
+}
+
 export interface ContactFormEmailData {
   fullName: string;
   email: string;
@@ -68,7 +76,7 @@ export interface ContactFormEmailData {
   message: string;
 }
 
-export type EmailData = OTPEmailData | ResetPasswordEmailData | PaymentReceiptEmailData | WelcomeEmailData | SubscriptionEmailData | EmailChangeVerificationData | EmailChangeNotificationData | PaymentFailedEmailData | DeleteAccountEmailData | ContactFormEmailData;
+export type EmailData = OTPEmailData | ResetPasswordEmailData | PaymentReceiptEmailData | WelcomeEmailData | SubscriptionEmailData | EmailChangeVerificationData | EmailChangeNotificationData | PaymentFailedEmailData | DeleteAccountEmailData | ContactFormEmailData | OrganizationInvitationEmailData;
 
 export interface SendEmailRequest {
   type: EmailType;

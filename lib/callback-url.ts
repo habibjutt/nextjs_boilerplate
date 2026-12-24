@@ -11,6 +11,11 @@ export function safeCallbackUrl(url: string | null | undefined): string | null {
 
 /** The login page URL that returns the visitor to `returnTo` after sign in. */
 export function loginPath(returnTo: string | null | undefined): string {
+  return withCallbackUrl("/login", returnTo);
+}
+
+/** Adds ?callbackUrl= to a page of the login, sign up and verification flow, so the visitor still ends up at `returnTo`. */
+export function withCallbackUrl(path: string, returnTo: string | null | undefined): string {
   const safe = safeCallbackUrl(returnTo);
-  return safe ? `/login?callbackUrl=${encodeURIComponent(safe)}` : "/login";
+  return safe ? `${path}${path.includes("?") ? "&" : "?"}callbackUrl=${encodeURIComponent(safe)}` : path;
 }

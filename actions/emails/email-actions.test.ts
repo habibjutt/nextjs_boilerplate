@@ -64,9 +64,9 @@ test("getEmailForAdmin returns null for an unknown key", async () => {
   assert.equal(await getEmailForAdmin("nope"), null);
 });
 
-test("the list has all 17 emails with their group, trigger and recipient", async () => {
+test("the list has all 18 emails with their group, trigger and recipient", async () => {
   const list = await listEmailsForAdmin();
-  assert.equal(list.length, 17);
+  assert.equal(list.length, 18);
   assert.ok(list.every((e) => e.group && e.trigger && e.recipient));
 });
 

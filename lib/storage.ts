@@ -49,12 +49,18 @@ export async function putObject(key: string, body: Uint8Array, contentType: stri
   return `${publicBaseUrl()}/${key}`;
 }
 
-/** Deletes an object by its public URL. Ignores anything that is not ours (external avatars, Google photos, ...). Never throws. */
-export async function deleteByUrl(url: string | null | undefined): Promise<void> {
+/**
+ * Deletes a profile picture by its public URL. Users can set any URL as their picture, so only a file that this
+ * user uploaded is deleted: never the file of someone else, a blog image or an external picture. Never throws.
+ */
+export async function deleteAvatar(url: string | null | undefined, userId: string): Promise<void> {
   if (!url || !storageEnabled()) return;
-  const prefix = `${publicBaseUrl()}/`;
+  const folder = `avatars/${userId}/`;
+  const prefix = `${publicBaseUrl()}/${folder}`;
   if (!url.startsWith(prefix)) return;
+  const file = url.slice(prefix.length);
+  if (!/^[\w-]+\.\w+$/.test(file)) return; // a plain file name, no "../"
   await s3()
-    .send(new DeleteObjectCommand({ Bucket: process.env.S3_BUCKET, Key: url.slice(prefix.length) }))
+    .send(new DeleteObjectCommand({ Bucket: process.env.S3_BUCKET, Key: folder + file }))
     .catch((e) => console.error("[Storage] Could not delete", e));
 }

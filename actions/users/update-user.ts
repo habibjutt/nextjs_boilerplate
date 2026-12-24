@@ -3,7 +3,7 @@
 import { db } from '@/lib/db';
 import { requirePermission } from '@/lib/auth-helpers';
 import { hashPassword } from 'better-auth/crypto';
-import { canAccessUser, canAssignRole, isSuperAdmin } from '@/lib/permissions';
+import { canAccessUser, canAssignRole } from '@/lib/permissions';
 import { auditLogger, AuditEventType } from '@/lib/security/audit-logger';
 
 interface UpdateAdminInput {
@@ -43,7 +43,6 @@ export async function updateAdmin(data: UpdateAdminInput) {
     // Check if admin exists
     const existingAdmin = await db.user.findUnique({
       where: { id },
-      include: { role: true },
     });
 
     if (!existingAdmin) {
@@ -51,14 +50,9 @@ export async function updateAdmin(data: UpdateAdminInput) {
     }
 
     // Privilege-escalation guards (see lib/permissions.ts)
-    const actorIsSuper = await isSuperAdmin(session.user.id);
-    if (
-      !actorIsSuper &&
-      id !== session.user.id &&
-      existingAdmin.isAdmin &&
-      existingAdmin.role?.name === 'Super Admin'
-    ) {
-      return { error: 'Forbidden: Only a Super Admin can edit a Super Admin' };
+    // Changing the email or password of someone with more access than your own would take over their account
+    if (id !== session.user.id && !(await canAssignRole(session.user.id, existingAdmin.roleId))) {
+      return { error: 'Forbidden: You cannot edit a user with more access than your own' };
     }
 
     const newRoleId = role === undefined ? existingAdmin.roleId : role && role !== 'user' ? role : null;

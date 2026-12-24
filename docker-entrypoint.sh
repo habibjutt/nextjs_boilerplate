@@ -8,6 +8,13 @@ case "$NODE_ENV:$BETTER_AUTH_SECRET" in
     exit 1 ;;
 esac
 
+# The example admin password was public too: anyone could log in as Super Admin with it
+case "$NODE_ENV:$ADMIN_PASSWORD" in
+  production:*change-me*)
+    echo "[entrypoint] ADMIN_PASSWORD is still the example value. Set your own, or leave it empty. If an admin was already created with it, change that password now." >&2
+    exit 1 ;;
+esac
+
 echo "[entrypoint] Applying database migrations..."
 node node_modules/prisma/build/index.js migrate deploy
 

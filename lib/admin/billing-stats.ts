@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { LIVE_STATUSES } from "@/lib/payments/stripe/plans";
 
-// Not a server action on purpose: only the admin dashboard page (behind requireAdmin) imports it.
+// Not a server action on purpose: only the admin dashboard page imports it, and it checks report.read first.
 // ponytail: live subscriptions are loaded in memory and the 90 day series are bucketed in JS.
 // Fine for thousands of customers; move to SQL aggregates (group by date_trunc) when it is not.
 

@@ -22,6 +22,17 @@ for (const path of PROTECTED) {
   });
 }
 
+// Next.js answers a client navigation (RSC request) without running the layouts, so the page itself must refuse.
+test("/dashboard gives no data to an anonymous navigation request", async ({ request }) => {
+  const tree = ["", { children: ["(protected)", { children: ["(admin)", { children: ["dashboard", { children: ["__PAGE__", {}, null, "refetch"] }] }] }] }];
+  const res = await request.get("/dashboard", {
+    headers: { RSC: "1", "Next-Url": "/users", "Next-Router-State-Tree": encodeURIComponent(JSON.stringify(tree)) },
+  });
+  const body = await res.text();
+  expect(body).toContain("NEXT_REDIRECT"); // also proves the page ran, not an error about the headers
+  expect(body).not.toContain("Total customers");
+});
+
 test("a public page stays public", async ({ page }) => {
   await page.goto("/pricing");
   await expect(page).not.toHaveURL(/\/login/);

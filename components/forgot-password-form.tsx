@@ -60,22 +60,13 @@ export function ForgotPasswordForm({
     setIsLoading(true)
 
     try {
-      const response = await fetch('/api/auth/forget-password', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          email: emailValue,
-          redirectTo: `${window.location.origin}/reset-password`,
-        }),
+      const { error } = await authClient.requestPasswordReset({
+        email: emailValue,
+        redirectTo: `${window.location.origin}/reset-password`,
       })
 
-      const result = await response.json()
-
-      if (!response.ok || result.error) {
-        toast.error(result.error?.message || "Failed to send reset email")
-        setIsLoading(false)
+      if (error) {
+        toast.error(error.message || "Failed to send reset email")
         return
       }
 
@@ -84,6 +75,7 @@ export function ForgotPasswordForm({
       toast.success("Password reset email sent!")
     } catch (error: any) {
       toast.error(error.message || "Failed to send reset email")
+    } finally {
       setIsLoading(false)
     }
   }

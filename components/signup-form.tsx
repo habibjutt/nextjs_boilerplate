@@ -138,7 +138,7 @@ export function SignupForm({
               <OrDivider />
             </div>
           )}
-          <form onSubmit={handleSubmit}>
+          <form method="post" onSubmit={handleSubmit}>
             <FieldGroup>
               <Field>
                 <FieldLabel htmlFor="name" className={errors.name ? "text-red-600" : ""}>

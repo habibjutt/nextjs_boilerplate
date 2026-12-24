@@ -191,7 +191,7 @@ The database and one email provider (Resend or SMTP) are needed, because sign up
 | **Google Analytics 4** | Analytics with Consent Mode v2 (denied until the visitor accepts) | `NEXT_PUBLIC_GA_MEASUREMENT_ID` is set | Value like `G-XXXXXXXXXX` |
 | **Plausible** | Cookie-free analytics | `NEXT_PUBLIC_PLAUSIBLE_DOMAIN` is set | Your site domain, as added in Plausible |
 
-
+`.env` and `.env.example` list the same variables. Run `npm run env:check` to see any difference.
 
 <br />
 
@@ -502,7 +502,7 @@ Webhook events: refunds and disputes (`charge.refunded`, `charge.dispute.created
 | `npm run setup:stripe-portal` | Create the Stripe billing portal configuration (card and invoices only) |
 | `npm run sync:subscriptions` | Re-sync every subscription from Stripe |
 | `npm test` | Unit tests (needs the database and Stripe test keys) |
-
+| `npm run env:check` | Compare `.env` and `.env.example` (`-- --fix` adds the missing variables to `.env`) |
 | `npm run test:routes` | Live check that private pages send visitors to login and back (needs the app running; `PW_CHANNEL=chrome` uses your installed Chrome) |
 | `npm run test:billing` | End to end billing proof on Stripe test clocks (see below) |
 | `npm run test:email -- you@example.com` | Live check of the SMTP / Resend switch: sends one real email through Resend (set `RESEND_TEST_FROM` to a verified domain address) |

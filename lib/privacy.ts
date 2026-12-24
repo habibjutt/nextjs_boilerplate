@@ -1,6 +1,6 @@
 import { prisma } from "./prisma";
 import { stripe, isStripeEnabled } from "./payments/stripe/config";
-import { deleteByUrl } from "./storage";
+import { deleteAvatar } from "./storage";
 
 // Account deletion + data export (GDPR/CCPA style). Used by better-auth hooks, the admin delete and /api/user/export.
 
@@ -81,8 +81,7 @@ export async function eraseEmailKeyedData(email: string): Promise<void> {
 
 /** What is left of a user after the row is gone. Never throws: the user is already deleted. */
 export async function erasePersonalData(user: { id: string; email: string; image?: string | null }): Promise<void> {
-  // The profile accepts any image address, so only a file this user uploaded may go
-  if (user.image?.includes(`/avatars/${user.id}/`)) await deleteByUrl(user.image);
+  await deleteAvatar(user.image, user.id);
   await eraseEmailKeyedData(user.email).catch((e) => console.error("[Privacy] Failed to erase email-keyed data:", e));
 }
 

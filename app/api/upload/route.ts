@@ -4,7 +4,7 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { hasPermission } from "@/lib/permissions";
 import { rateLimit } from "@/lib/security/rate-limiter";
-import { MAX_UPLOAD_BYTES, deleteByUrl, putObject, sniffImage, storageEnabled } from "@/lib/storage";
+import { MAX_UPLOAD_BYTES, deleteAvatar, putObject, sniffImage, storageEnabled } from "@/lib/storage";
 
 export const dynamic = "force-dynamic";
 
@@ -42,7 +42,7 @@ export async function POST(request: Request) {
     if (kind === "avatar") {
       const old = await prisma.user.findUnique({ where: { id: userId }, select: { image: true } });
       await prisma.user.update({ where: { id: userId }, data: { image: url } });
-      await deleteByUrl(old?.image);
+      await deleteAvatar(old?.image, userId);
     }
 
     return NextResponse.json({ url }, { status: 201 });

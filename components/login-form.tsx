@@ -203,7 +203,7 @@ export function LoginForm({
               <OrDivider />
             </div>
           )}
-          <form onSubmit={handleSubmit}>
+          <form method="post" onSubmit={handleSubmit}>
             <FieldGroup>
               <Field>
                 <FieldLabel htmlFor="email" className={errors.email ? "text-red-600" : ""}>

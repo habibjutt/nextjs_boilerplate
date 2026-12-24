@@ -502,7 +502,7 @@ Webhook events: refunds and disputes (`charge.refunded`, `charge.dispute.created
 | `npm run setup:stripe-portal` | Create the Stripe billing portal configuration (card and invoices only) |
 | `npm run sync:subscriptions` | Re-sync every subscription from Stripe |
 | `npm test` | Unit tests (needs the database and Stripe test keys) |
-| `npm run env:check` | Compare `.env` and `.env.example` (`-- --fix` adds the missing variables to `.env`) |
+| `npm run env:check` | Compare `.env` and `.env.example` (`-- --fix` rewrites `.env` in the layout of `.env.example`, keeps your values and adds the missing variables) |
 | `npm run test:routes` | Live check that private pages send visitors to login and back (needs the app running; `PW_CHANNEL=chrome` uses your installed Chrome) |
 | `npm run test:billing` | End to end billing proof on Stripe test clocks (see below) |
 | `npm run test:email -- you@example.com` | Live check of the SMTP / Resend switch: sends one real email through Resend (set `RESEND_TEST_FROM` to a verified domain address) |

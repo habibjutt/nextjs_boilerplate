@@ -5,6 +5,7 @@ import { emailOTP, twoFactor } from "better-auth/plugins";
 import { prisma } from "./prisma";
 import { EmailService } from "./email-service";
 import { closeBilling, erasePersonalData, getDeletionBlockers } from "./privacy";
+import { isAllowedPassword, MIN_PASSWORD_LENGTH, PASSWORD_RULE } from "./password-policy";
 import { auditLogger, AuditEventType } from "./security/audit-logger";
 
 // Reverse proxies (Traefik/Coolify/nginx) in front of the app: better-auth only trusts a multi-hop
@@ -122,6 +123,8 @@ export const auth = betterAuth({
     : {}),
   // OAuth failures land on /login?error=<code> instead of the raw better-auth error page
   onAPIError: { errorURL: "/login" },
+  // Login is email + password or Google. A login with only an emailed code would skip two factor and create accounts.
+  disabledPaths: ["/sign-in/email-otp"],
   hooks: {
     // Signing up again with an email whose earlier sign-up was never verified takes over the new name and password,
     // so whoever completes verification owns the password they chose. Prevents pre-hijacking where an attacker
@@ -135,13 +138,19 @@ export const auth = betterAuth({
         if (reason) throw new APIError("BAD_REQUEST", { message: reason });
         return;
       }
+      // Every endpoint that sets a password
+      if (["/sign-up/email", "/reset-password", "/change-password", "/email-otp/reset-password"].includes(ctx.path)) {
+        const newPassword = ctx.body?.newPassword ?? ctx.body?.password;
+        if (typeof newPassword === "string" && !isAllowedPassword(newPassword)) {
+          throw new APIError("BAD_REQUEST", { message: PASSWORD_RULE });
+        }
+      }
       if (ctx.path !== "/sign-up/email") return;
       // Without verification an unverified user is a normal customer: sign-up answers "already exists"
       if (!isEmailVerificationEnabled) return;
       const { email, password, name, phone } = ctx.body ?? {};
       if (typeof email !== "string" || typeof password !== "string") return;
-      const { minPasswordLength, maxPasswordLength } = ctx.context.password.config;
-      if (password.length < minPasswordLength || password.length > maxPasswordLength) return; // sign-up refuses it
+      if (password.length > ctx.context.password.config.maxPasswordLength) return; // sign-up refuses it
       // Only an account nobody ever used. Someone an admin set to "not verified" keeps their password.
       const stale = await prisma.user.findFirst({
         where: {
@@ -174,7 +183,7 @@ export const auth = betterAuth({
   },
   emailAndPassword: {
     enabled: true,
-    minPasswordLength: 8,
+    minPasswordLength: MIN_PASSWORD_LENGTH,
     requireEmailVerification: isEmailVerificationEnabled,
     // Sign-up with an email that already exists returns the same generic response as a new sign-up
     // (no account enumeration). The real owner is told by email instead.
@@ -219,6 +228,10 @@ export const auth = betterAuth({
     sendOnSignIn: isEmailVerificationEnabled,
     // Entering the correct code logs the user in (no second trip to the login page)
     autoSignInAfterVerification: true,
+    // ...but only once: for a verified user the code would be a login without password and two factor
+    beforeEmailVerification: async (user) => {
+      if (user.emailVerified) throw new APIError("BAD_REQUEST", { message: "This email is already verified. Please log in." });
+    },
   },
   user: {
     // Deleting an account always needs the emailed confirmation link (+ the password when the user has one)

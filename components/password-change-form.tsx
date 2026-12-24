@@ -6,13 +6,14 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { authClient } from "@/lib/auth-client";
+import { isAllowedPassword, PASSWORD_RULE } from "@/lib/password-policy";
 import { Checkbox } from "@/components/ui/checkbox";
 import { z } from "zod";
 
 const passwordChangeSchema = z.object({
   currentPassword: z.string().min(1, "Current password is required"),
-  newPassword: z.string().min(8, "New password must be at least 8 characters"),
-  confirmPassword: z.string().min(8, "Password must be at least 8 characters"),
+  newPassword: z.string().refine(isAllowedPassword, PASSWORD_RULE),
+  confirmPassword: z.string().min(1, "Please confirm your password"),
 }).refine((data) => data.newPassword === data.confirmPassword, {
   message: "Passwords do not match",
   path: ["confirmPassword"],
@@ -129,7 +130,6 @@ export function PasswordChangeForm() {
             }
             placeholder="Enter your new password"
             required
-            minLength={8}
             autoComplete="new-password"
             className={errors.newPassword ? "border-red-500 focus-visible:ring-red-500" : ""}
             aria-invalid={errors.newPassword ? "true" : "false"}
@@ -142,7 +142,7 @@ export function PasswordChangeForm() {
           )}
           {!errors.newPassword && (
             <p className="text-xs text-muted-foreground">
-              Must be at least 8 characters long
+              At least 10 characters, with a letter and a number
             </p>
           )}
         </div>
@@ -160,7 +160,6 @@ export function PasswordChangeForm() {
             }
             placeholder="Confirm your new password"
             required
-            minLength={8}
             autoComplete="new-password"
             className={errors.confirmPassword ? "border-red-500 focus-visible:ring-red-500" : ""}
             aria-invalid={errors.confirmPassword ? "true" : "false"}

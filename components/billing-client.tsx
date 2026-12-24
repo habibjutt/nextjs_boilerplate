@@ -75,8 +75,8 @@ export default function BillingClient({ subscription, plans }: BillingClientProp
 
   const askChange = (target: PublicPlan, price: PublicPlan["prices"][number]) => {
     const { direction, invoiceNow } = classifyChange(
-      { sortOrder: plan.sortOrder, interval: planPrice.interval },
-      { sortOrder: target.sortOrder, interval: price.interval },
+      { sortOrder: plan.sortOrder, interval: planPrice.interval, amount: planPrice.amount },
+      { sortOrder: target.sortOrder, interval: price.interval, amount: price.amount },
     );
     const detail = trialing
       ? "You are in your trial, so nothing is charged now. Billing starts at the new price when your trial ends."

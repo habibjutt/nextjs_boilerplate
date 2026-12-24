@@ -1,5 +1,6 @@
 'use server';
 
+import { isAllowedPassword, PASSWORD_RULE } from '@/lib/password-policy';
 import { auth } from '@/lib/auth';
 import { getSession } from '@/lib/auth-helpers';
 
@@ -24,8 +25,8 @@ export async function changePassword(formData: FormData) {
       return { error: 'New passwords do not match' };
     }
 
-    if (newPassword.length < 8) {
-      return { error: 'Password must be at least 8 characters long' };
+    if (!isAllowedPassword(newPassword)) {
+      return { error: PASSWORD_RULE };
     }
 
     // Use Better Auth's change password API

@@ -282,7 +282,7 @@ export default function EditAdminPage() {
                         <Input
                           id="password"
                           type="password"
-                          placeholder="Enter new password (min. 8 characters)"
+                          placeholder="At least 10 characters, with a letter and a number"
                           value={password}
                           onChange={(e) => setPassword(e.target.value)}
                           minLength={8}

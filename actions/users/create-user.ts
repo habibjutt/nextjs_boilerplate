@@ -2,6 +2,7 @@
 import { db as prisma } from '@/lib/db';
 import { requirePermission } from '@/lib/auth-helpers';
 import { hashPassword } from 'better-auth/crypto';
+import { isAllowedPassword, PASSWORD_RULE } from '@/lib/password-policy';
 import { canAssignRole } from '@/lib/permissions';
 
 interface CreateAdminInput {
@@ -25,9 +26,8 @@ export async function createAdmin(data: CreateAdminInput) {
     return { error: 'Name, email, and password are required' };
   }
 
-  // Validate password length
-  if (password.length < 8) {
-    return { error: 'Password must be at least 8 characters long' };
+  if (!isAllowedPassword(password)) {
+    return { error: PASSWORD_RULE };
   }
 
   const roleId = role && role !== 'user' ? role : null;

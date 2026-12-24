@@ -11,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { toast } from 'sonner';
 import { getAdmin } from '@/actions/users/get-user';
 import { updateAdmin } from '@/actions/users/update-user';
-import { listRoles } from '@/actions/roles/list-roles';
+import { listRoleNames } from '@/actions/roles/list-roles';
 import { IconArrowLeft } from '@tabler/icons-react';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Switch } from '@/components/ui/switch';
@@ -50,7 +50,7 @@ export default function EditAdminPage() {
   }, [adminId]);
 
   const loadRoles = async () => {
-    const result = await listRoles();
+    const result = await listRoleNames();
     if (result.error) {
       toast.error(result.error);
     } else {
@@ -105,7 +105,7 @@ export default function EditAdminPage() {
         id: adminId,
         name,
         email,
-        phone: phone || undefined,
+        phone: phone || '',
         emailVerified,
         role,
         isAdmin,

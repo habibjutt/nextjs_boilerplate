@@ -2,7 +2,7 @@
 
 import { db } from '@/lib/db';
 import { requirePermission } from '@/lib/auth-helpers';
-import { canAssignRole, isSuperAdmin } from '@/lib/permissions';
+import { canAssignRole, isLastSuperAdmin } from '@/lib/permissions';
 import { closeBilling, erasePersonalData } from '@/lib/privacy';
 import { auditLogger, AuditEventType } from '@/lib/security/audit-logger';
 
@@ -30,13 +30,8 @@ export async function deleteUser(id: string) {
     }
 
     // The last Super Admin can never be deleted
-    if (await isSuperAdmin(id)) {
-      const superAdmins = await db.user.count({
-        where: { isAdmin: true, role: { name: 'Super Admin' } },
-      });
-      if (superAdmins <= 1) {
-        return { error: 'Cannot delete the last Super Admin' };
-      }
+    if (await isLastSuperAdmin(id)) {
+      return { error: 'Cannot delete the last Super Admin' };
     }
 
     // Prevent deleting the currently logged-in user

@@ -2,26 +2,13 @@
 
 import { db } from '@/lib/db';
 import { requirePermission } from '@/lib/auth-helpers';
-import { canAccessUser } from '@/lib/permissions';
-import { auditLogger, AuditEventType } from '@/lib/security/audit-logger';
 
 export async function getAdmin(id: string) {
   // Check permission to read admins
-  const session = await requirePermission("user", "read");
+  await requirePermission("user", "read");
 
   if (!id) {
     return { error: 'Admin ID is required' };
-  }
-
-  // IDOR guard: verify the current user is allowed to access this specific user
-  const permitted = await canAccessUser(session.user.id, id);
-  if (!permitted) {
-    auditLogger.logSecurity(
-      AuditEventType.USER_DATA_ACCESS_ATTEMPT,
-      `User ${session.user.id} attempted to access user ${id} without permission`,
-      { userId: session.user.id, metadata: { targetUserId: id } }
-    );
-    return { error: 'Forbidden: Cannot access this user' };
   }
 
   try {

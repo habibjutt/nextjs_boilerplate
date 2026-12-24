@@ -4,7 +4,7 @@ import { db } from '@/lib/db';
 import { requirePermission } from '@/lib/auth-helpers';
 import { hashPassword } from 'better-auth/crypto';
 import { isAllowedPassword, PASSWORD_RULE } from '@/lib/password-policy';
-import { canAccessUser, canAssignRole } from '@/lib/permissions';
+import { canAssignRole, isLastSuperAdmin } from '@/lib/permissions';
 import { auditLogger, AuditEventType } from '@/lib/security/audit-logger';
 
 interface UpdateAdminInput {
@@ -22,7 +22,8 @@ export async function updateAdmin(data: UpdateAdminInput) {
   // Check permission to update admins
   const session = await requirePermission("user", "update");
 
-  const { id, name, email, phone, emailVerified, password, role, isAdmin } = data;
+  const { id, name, phone, emailVerified, password, role, isAdmin } = data;
+  const email = data.email?.trim().toLowerCase(); // Better Auth looks up the lowercase address at login
 
   // Validate required fields
   if (!id || !name || !email) {
@@ -32,17 +33,6 @@ export async function updateAdmin(data: UpdateAdminInput) {
   // Before anything is saved
   if (password && password.trim() !== '' && !isAllowedPassword(password)) {
     return { error: PASSWORD_RULE };
-  }
-
-  // IDOR guard: verify the current user is allowed to update this specific user
-  const permitted = await canAccessUser(session.user.id, id);
-  if (!permitted) {
-    auditLogger.logSecurity(
-      AuditEventType.USER_DATA_ACCESS_ATTEMPT,
-      `User ${session.user.id} attempted to update user ${id} without permission`,
-      { userId: session.user.id, metadata: { targetUserId: id } }
-    );
-    return { error: 'Forbidden: Cannot edit this user' };
   }
 
   try {
@@ -58,6 +48,11 @@ export async function updateAdmin(data: UpdateAdminInput) {
     // Privilege-escalation guards (see lib/permissions.ts)
     // Changing the email or password of someone with more access than your own would take over their account
     if (id !== session.user.id && !(await canAssignRole(session.user.id, existingAdmin.roleId))) {
+      auditLogger.logSecurity(
+        AuditEventType.USER_DATA_ACCESS_ATTEMPT,
+        `User ${session.user.id} attempted to update user ${id} without permission`,
+        { userId: session.user.id, metadata: { targetUserId: id } }
+      );
       return { error: 'Forbidden: You cannot edit a user with more access than your own' };
     }
 
@@ -71,6 +66,10 @@ export async function updateAdmin(data: UpdateAdminInput) {
         { userId: session.user.id, metadata: { targetUserId: id, roleId: newRoleId } }
       );
       return { error: 'Forbidden: You cannot grant a role with more access than your own' };
+    }
+
+    if ((roleChanged || isAdmin === false) && (await isLastSuperAdmin(id))) {
+      return { error: 'The last Super Admin must keep admin access and the Super Admin role' };
     }
 
     // Check if email is already used by another admin
@@ -91,7 +90,7 @@ export async function updateAdmin(data: UpdateAdminInput) {
     const updateData: Record<string, string | boolean | null | undefined> = {
       name,
       email,
-      phone: phone ?? existingAdmin.phone ?? undefined,
+      phone: phone === undefined ? existingAdmin.phone : phone || null, // empty text removes the number
       emailVerified: emailVerified ?? existingAdmin.emailVerified,
     };
 

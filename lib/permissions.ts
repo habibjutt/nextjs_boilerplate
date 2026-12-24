@@ -1,50 +1,6 @@
 import { db as prisma } from "./db";
 
 /**
- * Determine whether `editorId` is allowed to access or edit the user identified by `targetUserId`.
- *
- * Rules (in priority order):
- *  1. A user can always access/edit themselves.
- *  2. A Super Admin (isAdmin + role name "Super Admin") can access/edit anyone.
- *  3. Any admin whose role carries the permission with resource="user" and action="update_any" can access/edit anyone.
- *  4. Everyone else is denied.
- */
-export async function canAccessUser(
-  editorId: string,
-  targetUserId: string
-): Promise<boolean> {
-  // Rule 1: users can always access/edit themselves
-  if (editorId === targetUserId) return true;
-
-  const editor = await prisma.user.findUnique({
-    where: { id: editorId },
-    include: {
-      role: {
-        include: {
-          rolePermissions: {
-            include: { permission: true },
-          },
-        },
-      },
-    },
-  });
-
-  if (!editor) return false;
-
-  // Rule 2: Super Admin can access/edit anyone
-  if (editor.isAdmin && editor.role?.name === "Super Admin") return true;
-
-  // Rule 3: explicit permission with resource="user" and action="update_any"
-  return (
-    editor.role?.rolePermissions.some(
-      (rp) =>
-        rp.permission.resource === "user" &&
-        rp.permission.action === "update_any"
-    ) ?? false
-  );
-}
-
-/**
  * Check if a user has a specific permission
  * This checks role-based permissions for specific CRUD operations
  */
@@ -131,6 +87,12 @@ async function getActor(userId: string) {
 /** True if the user is an admin holding the "Super Admin" role. */
 export async function isSuperAdmin(userId: string): Promise<boolean> {
   return (await getActor(userId)).isSuper;
+}
+
+/** True if this user is the only Super Admin left. Without one, nobody can hand out full access again. */
+export async function isLastSuperAdmin(userId: string): Promise<boolean> {
+  if (!(await isSuperAdmin(userId))) return false;
+  return (await prisma.user.count({ where: { isAdmin: true, role: { name: SUPER_ADMIN_ROLE } } })) <= 1;
 }
 
 /**

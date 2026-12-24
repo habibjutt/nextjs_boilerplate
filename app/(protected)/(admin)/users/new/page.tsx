@@ -11,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { toast } from 'sonner';
 import { createAdmin } from '@/actions/users/create-user';
 import { isAllowedPassword, PASSWORD_RULE } from '@/lib/password-policy';
-import { listRoles } from '@/actions/roles/list-roles';
+import { listRoleNames } from '@/actions/roles/list-roles';
 import { IconArrowLeft } from '@tabler/icons-react';
 import {z} from 'zod';
 import { Switch } from '@/components/ui/switch';
@@ -67,7 +67,7 @@ export default function NewAdminPage() {
   }, []);
 
   const loadRoles = async () => {
-    const result = await listRoles();
+    const result = await listRoleNames();
     if (result.error) {
       toast.error(result.error);
     } else {

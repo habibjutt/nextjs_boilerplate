@@ -21,7 +21,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { useEffect, useState } from 'react';
-import { listRoles } from '@/actions/roles/list-roles';
+import { listRoleNames } from '@/actions/roles/list-roles';
 
 interface AdminFiltersProps {
   onFilterChange: (filters: AdminFilterValues) => void;
@@ -42,7 +42,7 @@ export function AdminFilters({ onFilterChange, currentFilters }: AdminFiltersPro
   const [roleNames, setRoleNames] = useState<string[]>([]);
 
   useEffect(() => {
-    listRoles().then((r) => setRoleNames((r.roles ?? []).map((role) => role.name)));
+    listRoleNames().then((r) => setRoleNames(r.roles.map((role) => role.name)));
   }, []);
 
   const handleApplyFilters = () => {

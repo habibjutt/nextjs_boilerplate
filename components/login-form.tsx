@@ -50,6 +50,7 @@ export function LoginForm({
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [showTwoFactor, setShowTwoFactor] = useState(false)
   const [totpCode, setTotpCode] = useState("")
+  const [useBackupCode, setUseBackupCode] = useState(false)
   const [email, setEmail] = useState("")
   const [showPassword, setShowPassword] = useState(false)
 
@@ -119,7 +120,10 @@ export function LoginForm({
     e.preventDefault()
     setIsLoading(true)
     try {
-      const { error } = await (authClient as any).twoFactor.verifyTotp({ code: totpCode })
+      const { twoFactor } = authClient as any
+      const { error } = useBackupCode
+        ? await twoFactor.verifyBackupCode({ code: totpCode.trim() })
+        : await twoFactor.verifyTotp({ code: totpCode })
       if (error) {
         toast.error(error.message || "Invalid authentication code")
         setIsLoading(false)
@@ -140,43 +144,78 @@ export function LoginForm({
           <CardHeader className="text-center">
             <CardTitle className="text-xl">Two-Factor Authentication</CardTitle>
             <CardDescription>
-              Enter the 6-digit code from your authenticator app
+              {useBackupCode
+                ? "Enter one of the backup codes you saved"
+                : "Enter the 6-digit code from your authenticator app"}
             </CardDescription>
           </CardHeader>
           <CardContent>
             <form onSubmit={handleTwoFactorVerification}>
               <FieldGroup>
+                {useBackupCode ? (
+                  <Field>
+                    <FieldLabel htmlFor="backup-code">Backup Code</FieldLabel>
+                    <Input
+                      key="backup-code"
+                      id="backup-code"
+                      type="text"
+                      placeholder="xxxxx-xxxxx"
+                      value={totpCode}
+                      onChange={(e) => setTotpCode(e.target.value)}
+                      required
+                      disabled={isLoading}
+                      autoComplete="off"
+                      autoCapitalize="none"
+                      spellCheck={false}
+                      className="text-center font-mono"
+                      autoFocus
+                    />
+                    <FieldDescription>
+                      You got these codes when you turned on two-factor. Each code works once.
+                    </FieldDescription>
+                  </Field>
+                ) : (
+                  <Field>
+                    <FieldLabel htmlFor="totp-login">Authentication Code</FieldLabel>
+                    <Input
+                      key="totp-login"
+                      id="totp-login"
+                      type="text"
+                      inputMode="numeric"
+                      placeholder="000000"
+                      maxLength={6}
+                      value={totpCode}
+                      onChange={(e) => setTotpCode(e.target.value.replace(/\D/g, ""))}
+                      required
+                      disabled={isLoading}
+                      autoComplete="one-time-code"
+                      className="text-center text-2xl tracking-widest"
+                      autoFocus
+                    />
+                    <FieldDescription>
+                      Open your authenticator app and enter the current 6-digit code
+                    </FieldDescription>
+                  </Field>
+                )}
                 <Field>
-                  <FieldLabel htmlFor="totp-login">Authentication Code</FieldLabel>
-                  <Input
-                    id="totp-login"
-                    type="text"
-                    inputMode="numeric"
-                    placeholder="000000"
-                    maxLength={6}
-                    value={totpCode}
-                    onChange={(e) => setTotpCode(e.target.value.replace(/\D/g, ""))}
-                    required
-                    disabled={isLoading}
-                    autoComplete="one-time-code"
-                    className="text-center text-2xl tracking-widest"
-                    autoFocus
-                  />
-                  <FieldDescription>
-                    Open your authenticator app and enter the current 6-digit code
-                  </FieldDescription>
-                </Field>
-                <Field>
-                  <Button type="submit" disabled={isLoading || totpCode.length !== 6}>
+                  <Button type="submit" disabled={isLoading || (useBackupCode ? !totpCode.trim() : totpCode.length !== 6)}>
                     {isLoading ? "Verifying…" : "Verify"}
                   </Button>
                   <Button
                     type="button"
                     variant="outline"
-                    onClick={() => { setShowTwoFactor(false); setTotpCode("") }}
+                    onClick={() => { setShowTwoFactor(false); setUseBackupCode(false); setTotpCode("") }}
                     disabled={isLoading}
                   >
                     Back to Login
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="link"
+                    onClick={() => { setUseBackupCode(!useBackupCode); setTotpCode("") }}
+                    disabled={isLoading}
+                  >
+                    {useBackupCode ? "Use your authenticator app" : "Lost your phone? Use a backup code"}
                   </Button>
                 </Field>
               </FieldGroup>

@@ -185,6 +185,7 @@ export const auth = betterAuth({
     enabled: true,
     minPasswordLength: MIN_PASSWORD_LENGTH,
     requireEmailVerification: isEmailVerificationEnabled,
+    revokeSessionsOnPasswordReset: true, // a stolen session must not survive a password reset
     // Sign-up with an email that already exists returns the same generic response as a new sign-up
     // (no account enumeration). The real owner is told by email instead.
     onExistingUserSignUp: async ({ user }) => {

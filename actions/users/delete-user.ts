@@ -3,6 +3,8 @@
 import { db } from '@/lib/db';
 import { requirePermission } from '@/lib/auth-helpers';
 import { canAssignRole, isSuperAdmin } from '@/lib/permissions';
+import { closeBilling, erasePersonalData } from '@/lib/privacy';
+import { auditLogger, AuditEventType } from '@/lib/security/audit-logger';
 
 export async function deleteUser(id: string) {
   // Check permission to delete users
@@ -42,9 +44,34 @@ export async function deleteUser(id: string) {
       return { error: 'You cannot delete your own account' };
     }
 
-    // Delete user (this will cascade delete sessions and accounts due to schema)
-    await db.user.delete({
-      where: { id },
+    // Deleting an owner deletes the organization, also for its other members
+    const organizations = await db.organization.findMany({
+      where: { ownerId: id, members: { some: { userId: { not: id } } } },
+      select: { name: true },
+    });
+    if (organizations.length > 0) {
+      const names = organizations.map((o) => `"${o.name}"`).join(', ');
+      return { error: `This user owns ${names} with other members. The owner must remove them first` };
+    }
+
+    // Stop Stripe first. If that fails the user stays, or Stripe would keep charging someone we no longer know
+    try {
+      await closeBilling(id);
+    } catch (error) {
+      console.error('Could not cancel the Stripe subscription before deletion:', error);
+      return { error: 'Could not cancel the subscription in Stripe, so the user was not deleted. Please try again' };
+    }
+
+    // Blog posts stay online under the admin who deletes. The rest of the user's rows go with the user (cascade)
+    const [posts] = await db.$transaction([
+      db.blog.updateMany({ where: { authorId: id }, data: { authorId: session.user.id } }),
+      db.user.delete({ where: { id } }),
+    ]);
+
+    await erasePersonalData(existingUser);
+    auditLogger.logSecurity(AuditEventType.ACCOUNT_DELETED, 'User deleted by an administrator', {
+      userId: session.user.id,
+      metadata: { targetUserId: id, movedPosts: posts.count },
     });
 
     return { success: 'User deleted successfully' };

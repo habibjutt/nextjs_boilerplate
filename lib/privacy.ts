@@ -1,7 +1,8 @@
 import { prisma } from "./prisma";
 import { stripe, isStripeEnabled } from "./payments/stripe/config";
+import { deleteByUrl } from "./storage";
 
-// Account deletion + data export (GDPR/CCPA style). Used by better-auth hooks and /api/user/export.
+// Account deletion + data export (GDPR/CCPA style). Used by better-auth hooks, the admin delete and /api/user/export.
 
 /** Reasons the account cannot be deleted right now (empty = ok). Shown in the UI and enforced server-side. */
 export async function getDeletionBlockers(userId: string): Promise<string[]> {
@@ -9,6 +10,7 @@ export async function getDeletionBlockers(userId: string): Promise<string[]> {
     where: { id: userId },
     select: {
       isAdmin: true,
+      _count: { select: { blogs: true } },
       ownedOrganizations: { select: { name: true, _count: { select: { members: true } } } },
     },
   });
@@ -18,6 +20,9 @@ export async function getDeletionBlockers(userId: string): Promise<string[]> {
   // Admin accounts own content and permissions: another administrator removes them from the admin panel
   if (user.isAdmin) {
     blockers.push("Administrator accounts must be removed by another administrator.");
+  } else if (user._count.blogs > 0) {
+    // Former editors: deleting the user row would delete their posts too. The admin delete moves the posts first
+    blockers.push("You are the author of blog posts. Ask an administrator to remove your account.");
   }
   for (const org of user.ownedOrganizations) {
     // The owner is usually a member too; anyone beyond that would lose their organization
@@ -56,16 +61,29 @@ export async function closeBilling(userId: string): Promise<void> {
   }
 }
 
+// Identifiers of the better-auth emailOTP plugin: "<type>-otp-<email>"
+const OTP_TYPES = ["email-verification", "sign-in", "forget-password", "change-email"];
+
 /** Removes personal data that is keyed by email rather than by a user relation. */
 export async function eraseEmailKeyedData(email: string): Promise<void> {
   const e = email.toLowerCase();
+  // Exact matches only: "ann@x.com" is also a part of "joann@x.com". In the log JSON the address is a quoted value,
+  // and LIKE wildcards are escaped ("_" is common in addresses).
+  const quoted = JSON.stringify(e).replace(/[\\%_]/g, "\\$&");
   await prisma.$transaction([
     prisma.contactSubmission.deleteMany({ where: { email: { equals: e, mode: "insensitive" } } }),
     prisma.organizationInvitation.deleteMany({ where: { email: { equals: e, mode: "insensitive" } } }),
-    prisma.verification.deleteMany({ where: { identifier: { contains: e, mode: "insensitive" } } }),
+    prisma.verification.deleteMany({ where: { identifier: { in: OTP_TYPES.map((type) => `${type}-otp-${e}`) } } }),
     // Audit entries embed the address in their JSON metadata
-    prisma.log.deleteMany({ where: { metadata: { contains: e, mode: "insensitive" } } }),
+    prisma.log.deleteMany({ where: { metadata: { contains: quoted, mode: "insensitive" } } }),
   ]);
+}
+
+/** What is left of a user after the row is gone. Never throws: the user is already deleted. */
+export async function erasePersonalData(user: { id: string; email: string; image?: string | null }): Promise<void> {
+  // The profile accepts any image address, so only a file this user uploaded may go
+  if (user.image?.includes(`/avatars/${user.id}/`)) await deleteByUrl(user.image);
+  await eraseEmailKeyedData(user.email).catch((e) => console.error("[Privacy] Failed to erase email-keyed data:", e));
 }
 
 /** Everything we hold about a user, without secrets (no password hash, tokens, 2FA secrets, API key hashes). */

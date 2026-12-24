@@ -19,7 +19,7 @@
     "docker:dev": "docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build",
     "docker:down": "docker compose down",
     "docker:logs": "docker compose logs -f app",
-    "test": "tsx --test --test-concurrency=1 lib/entitlements/*.test.ts lib/payments/*.test.ts lib/payments/stripe/*.test.ts lib/admin/*.test.ts lib/email/*.test.ts actions/emails/*.test.ts lib/contact-schema.test.ts lib/callback-url.test.ts lib/turnstile.test.ts lib/ai.test.ts lib/env.test.ts lib/csp.test.ts lib/features-shared.test.ts lib/organization-roles.test.ts lib/newsletter.test.ts lib/features-cache.test.ts lib/csv.test.ts components/newsletter-form.test.tsx",
+    "test": "tsx --test --test-concurrency=1 lib/entitlements/*.test.ts lib/payments/*.test.ts lib/payments/stripe/*.test.ts lib/admin/*.test.ts lib/email/*.test.ts actions/emails/*.test.ts lib/contact-schema.test.ts lib/callback-url.test.ts lib/turnstile.test.ts lib/ai.test.ts lib/env.test.ts lib/csp.test.ts lib/features-shared.test.ts lib/organization-roles.test.ts lib/newsletter.test.ts lib/privacy.test.ts lib/features-cache.test.ts lib/csv.test.ts components/newsletter-form.test.tsx",
     "env:check": "tsx scripts/check-env-sync.ts",
     "test:routes": "playwright test",
     "test:billing": "tsx scripts/test-billing.ts",

@@ -297,7 +297,8 @@ export default function AdminsPage() {
           <AlertDialogHeader>
             <AlertDialogTitle>Are you sure?</AlertDialogTitle>
             <AlertDialogDescription>
-              This action cannot be undone. This will permanently delete the user account.
+              This action cannot be undone. This will permanently delete the user account
+              and cancel its subscription now. Blog posts of this user stay online and move to you.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
